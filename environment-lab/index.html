@@ -1,0 +1,608 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="referrer" content="no-referrer"><meta name="color-scheme" content="light">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src data:; connect-src 'none'; base-uri 'none'; form-action 'none'">
+<meta name="robots" content="noindex,nofollow,noarchive"><meta name="description" content="通过两家控制台、两组开源实验和六种交互场景，对比运行环境构建、日志、版本与恢复。"><title>运行环境，什么时候能用？ · Managed Agents 调研</title>
+<style>*{box-sizing:border-box}
+:root{--bg:#f5f7fb;--ink:#14263f;--body:#354966;--muted:#566a86;--line:#dce4f0;--blue:#1455cc;--pale:#eaf2ff;--ok:#10795f;--bad:#ae3e27;--card:#fff;--shadow:0 3px 7px #19365304,0 1px 3px #18315506}
+html{scroll-padding-top:96px}
+body{margin:0;background:var(--bg);font:15px/1.65 -apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft Yahei","Noto Sans SC",system-ui,sans-serif;color:var(--body);-webkit-font-smoothing:antialiased}
+button,input,textarea,select{font:inherit;color:inherit}button,summary,select{cursor:pointer}
+button{border:none;background:none;padding:0;line-height:1.5;text-align:inherit;touch-action:manipulation}
+button,a,summary{transition:color .12s,background-color .12s,border-color .12s}
+button:disabled{opacity:.48;cursor:default}a{color:var(--blue);text-underline-offset:4px;overflow-wrap:anywhere}
+:focus-visible{outline:3px solid #558dea;outline-offset:3px}main:focus{outline:0}
+h1,h2,h3,h4,p{margin:0}h1,h2,h3,h4,strong,b{color:var(--ink);line-height:1.42}
+h1{font-size:clamp(28px,3vw,41px);letter-spacing:-.04em;font-weight:730}h2{font-size:21px;letter-spacing:-.02em}h3{font-size:17px}h4{font-size:15px}
+small,.small{font-size:13px;color:var(--muted);line-height:1.6}.mono,code,pre,.kicker,.num{font-family:"SFMono-Regular",Consolas,"Liberation Mono",monospace;font-variant-numeric:tabular-nums}
+code{overflow-wrap:anywhere;color:#254e8d;font-size:.91em;padding:2px 5px;background:#eff4fb;border-radius:4px}
+.wrap{max-width:1256px;width:calc(100% - 80px);margin:auto}
+.top{position:sticky;top:0;z-index:15;background:#fffffffa;border-bottom:1px solid var(--line);backdrop-filter:blur(12px)}
+.bar,.row,.brand,nav,.toptools,.pills,.foot,.between,.stats,.btn,.plain,.icon,.stepctrl,.mocktop,.modebar,.links{display:flex;align-items:center;gap:12px}
+.bar{min-height:71px;gap:32px;justify-content:space-between}
+.brand{gap:10px;font-size:16px;font-weight:720;color:var(--ink);letter-spacing:.01em;white-space:nowrap}
+.brand small{display:block;font:650 9px/1.35 system-ui;letter-spacing:.13em;color:#5b7192}
+nav{gap:clamp(15px,2.3vw,34px);align-self:stretch}
+nav button{display:flex;align-items:center;justify-content:center;gap:7px;height:100%;font-weight:550;white-space:nowrap;border-bottom:3px solid transparent;font-size:15px;padding:3px 0 0}
+nav button[aria-current=page]{border-color:var(--blue);color:var(--blue);font-weight:700}
+nav button:hover,.plain:hover,.link:hover,.icon:hover{color:#093c99}
+.toptools{gap:13px;white-space:nowrap}
+.plain,.link{font-size:14px;font-weight:570;color:var(--blue)}.plain{color:#3e5573}
+.icon{justify-content:center;width:34px;height:34px;border:1px solid var(--line);border-radius:9px;background:white;flex-shrink:0}
+.skip{position:fixed;left:-999px;top:10px;background:white;padding:7px;z-index:30}.skip:focus{left:12px}
+main{padding:32px 0 50px;min-height:calc(100vh - 135px)}
+.foot{border-top:1px solid var(--line);padding:20px 0 23px;justify-content:space-between;font-size:12px;color:var(--muted)}
+.grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px}
+.two{grid-template-columns:repeat(2,minmax(0,1fr))}.between{justify-content:space-between;flex-wrap:wrap}.stack{display:grid;gap:16px;min-width:0}
+.card{background:white;border:1px solid var(--line);border-radius:16px;box-shadow:var(--shadow);padding:23px;min-width:0}
+.kicker{color:var(--blue);font-size:12px;letter-spacing:.09em;font-weight:660;display:flex;align-items:center;gap:9px}
+.kicker:before{content:'';display:inline-block;width:17px;height:2px;background:currentColor}
+.heading{display:flex;justify-content:space-between;align-items:end;margin-bottom:23px;gap:16px}
+.heading h1{font-size:clamp(26px,2.65vw,34px);margin:5px 0 7px}.heading p{max-width:825px;color:var(--muted)}
+.section{margin:27px 0 14px;gap:10px}.section h2{line-height:1.5}
+.pills,.links{gap:8px;flex-wrap:wrap}.links{margin-top:10px}
+.btn{display:inline-flex;justify-content:center;font-weight:600;background:#fff;border:1px solid #d0daea;color:#24435f;gap:8px;font-size:14px;padding:9px 16px;border-radius:9px;white-space:nowrap}
+.btn:not(:disabled):hover{border-color:#799cdb;color:var(--blue);background:#f5f9ff}
+.btn.primary{background:var(--blue);color:#fff;border-color:var(--blue);box-shadow:0 2px 3px #15469e18}
+.btn.primary:not(:disabled):hover{background:#0f44af;color:white}.btn.slim{padding:6px 11px;font-size:13px}
+.pill,.src,.badge{display:inline-flex;align-items:center;font-weight:560;font-size:12px;line-height:1.6;padding:3px 9px;border-radius:6px;color:var(--muted);background:#f0f3f8;gap:6px;max-width:100%}
+.pill{font-size:14px;padding:7px 12px;border-radius:9px;white-space:nowrap;border:1px solid #dfe5ef;background:white}
+.src{font:600 12px/1.5 ui-monospace,monospace;padding:3px 7px;letter-spacing:.01em}
+button.src:hover,.pill:hover,.pill.on,.icon:hover{color:var(--blue);background:#ebf2ff;border-color:#b3cbfa}
+.pill.on{box-shadow:inset 0 0 0 1px #8bb1f2;color:#123f9a}
+.info{color:#1554b8;background:#ebf3ff}.ok{color:#087256;background:#def6eb}.bad{color:#ad4327;background:#ffede6}.gray{color:#526986;background:#edf1f6}.wait{color:#96530a;background:#fff2d7}.violet{color:#58459f;background:#f1effe}
+.hero{padding:32px 36px;display:grid;grid-template-columns:1.02fr 1fr;gap:47px;align-items:center;position:relative;overflow:hidden;border-radius:21px;background:linear-gradient(118deg,#112946 0%,#102956 57%,#173b75 100%);color:#d4e5fe}
+.hero:before{content:"";position:absolute;inset:0;background-image:radial-gradient(#a6c7ff32 .8px,transparent 1px);background-size:17px 17px;mask-image:linear-gradient(90deg,transparent 30%,#000);pointer-events:none}
+.hero>*{position:relative}.hero h1{color:#fff;margin:11px 0 9px;font-size:clamp(28px,3vw,40px)}
+.hero .kicker{color:#9ac6ff}.hero p{max-width:490px;line-height:1.82;font-size:15px}
+.hero .pills{margin-top:23px;gap:14px}.hero .btn{border:0;padding:11px 17px;color:#124098}.hero .link{color:#ddecff}
+.hero .link:hover{color:white;text-decoration:underline}.hero strong{color:#fff}
+.tracebox{border-radius:14px;border:1px solid #ffffff2c;background:#0619337a;padding:18px 22px}
+.tracebox h3{color:#e8f0ff;font-size:15px}.tracebox small{font-size:12px;color:#bdd5f3}
+.dot{width:8px;height:8px;border-radius:100%;display:inline-block;background:currentColor;flex-shrink:0}
+.pathrow{display:grid;grid-template-columns:83px 1fr;gap:10px;align-items:center;text-align:left;width:100%;color:white;padding:12px 3px;border-bottom:1px solid #ffffff20;font-size:14px}
+.pathrow:last-of-type{border-bottom:none}.pathrow:hover{background:#ffffff0e}.pathrow strong{font-size:13px;font-weight:600}
+.steps{display:grid;grid-template-columns:1fr 18px 1fr 18px 1fr;align-items:center;justify-items:center;font-size:12px}
+.steps span{padding:5px 3px;border-radius:6px;background:#ffffff13;display:block;width:100%;text-align:center;white-space:nowrap;line-height:1.6}
+.steps .pass{background:#224f5c;color:#9bf2d7}.steps .hold{background:#544532;color:#ffe1a6}.steps .pop{background:#234887;color:#e2edff}
+.steps i{font-style:normal;color:#aac5ed}
+.lens{display:flex;flex-direction:column;gap:10px;padding:20px 22px}
+.lens h3{font-size:18px}.lens p{font-size:14px;flex:1}.lens .link{align-self:start;margin-top:3px}
+.num{color:#6580a8;font-weight:600;font-size:12px;letter-spacing:.06em}
+.note{padding:17px 21px;border:1px solid #d4e3fb;border-radius:13px;background:#edf4ff;color:#274c7c;font-size:14px}
+.note strong{color:#163d79}.inset{margin-top:18px}.muted{color:var(--muted)}
+.tbl{overflow:auto;border:1px solid var(--line);border-radius:14px;background:white}
+table{width:100%;border-collapse:separate;border-spacing:0;font-size:14px;text-align:left;line-height:1.65}
+th,td{padding:14px 16px;border-bottom:1px solid #e6ecf4;vertical-align:top;overflow-wrap:anywhere}
+th{font-size:13px;color:#435779;font-weight:650;background:#eef3fa}tbody th{background:#f9fbfe;color:#263e61;text-align:left}
+tbody tr:last-child>*{border-bottom:none}tr:hover td{background:#f9fbff}
+.compare table{table-layout:fixed;min-width:675px}.compare tr>:first-child{width:132px;position:sticky;left:0;z-index:1}
+.compare thead th{vertical-align:middle}.compare th .row{gap:7px;font-size:15px;color:var(--ink)}
+.hint{color:#626e83;background:#f3f5f8;border-radius:4px;padding:2px 5px;font-size:12px;display:inline-block;margin:0 4px 2px 0}
+.choose{display:grid;grid-template-columns:1fr auto;gap:10px;align-items:center;margin-bottom:15px}.switch{max-width:100%;min-width:0;font-size:14px;border:1px solid #cfd9e8;border-radius:9px;padding:8px 12px;background:white}
+.profiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:13px;margin-top:15px}
+.profile{display:flex;flex-direction:column;gap:8px;font-size:14px;padding:19px}.profile p:nth-of-type(1){flex:1}.profile strong{font-size:13px}
+.profile .question{background:#f5f8fd;border-radius:8px;padding:10px 12px;margin-top:auto}
+.profile .links{margin-top:0}
+.compact{padding:0 20px}.compact[open]{padding-bottom:18px}
+details summary{font-weight:610;color:#254265;padding:16px 0}details p+ p{margin-top:7px}
+.inline{display:inline}.dim{font-size:14px;color:var(--muted)}.tall p{margin-top:9px}
+raw,pre{font-size:13px;line-height:1.65}
+pre{white-space:pre-wrap;overflow-wrap:anywhere;margin:0;padding:16px 19px;background:#102341;color:#e3efff;border-radius:11px;max-height:410px;overflow:auto;tab-size:2}
+dialog{background:white;color:var(--body);width:min(820px,calc(100vw - 32px));padding:0;border:1px solid var(--line);border-radius:20px;box-shadow:0 20px 90px #040f2f44;max-height:89dvh}
+dialog::backdrop{background:#0d203d75;backdrop-filter:blur(4px)}body:has(dialog[open]){overflow:hidden}
+.dhead{position:sticky;top:0;z-index:2;background:white;border-bottom:1px solid var(--line);padding:16px 24px;flex-wrap:nowrap}
+.dbody{padding:20px 24px 25px}.dbody pre{max-height:62dvh}.dbody img{width:100%}
+dialog.wide{width:min(1080px,calc(100vw - 32px))}
+.ref{display:flex;gap:12px;align-items:baseline;padding:15px 0;border-bottom:1px solid #e6ebf1}
+.ref>div{min-width:0}.ref p{font-size:14px;margin-top:4px}.ref .mono{display:block;font-size:12px;word-break:break-word;margin:4px 0}
+.ref a{font-weight:590;text-decoration:none}.ref a:hover{text-decoration:underline}
+#toast{position:fixed;bottom:25px;left:50%;transform:translateX(-50%);z-index:60;padding:9px 18px;background:#0c2448;color:white;font-size:14px;border-radius:10px;box-shadow:0 3px 18px #14223e1c;white-space:nowrap}
+#toast:empty,#print{display:none}
+
+
+.rails{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:13px;margin:14px 0 18px}
+.rail{display:grid;gap:3px;grid-template-columns:auto 1fr;padding:14px 17px;background:#fff;border:1px solid var(--line);border-radius:12px;align-items:center;column-gap:13px}
+.rail:hover{border-color:#91ade4}.rail.on{border:1px solid #3c75de;background:#f3f7ff;box-shadow:inset 0 0 0 1px #3c75de}
+.rail .letter{grid-row:1/3;width:33px;height:33px;border-radius:9px;background:#eef2f8;color:#4c6281;display:grid;place-items:center;font-weight:700;font-size:15px}
+.rail.on .letter{background:var(--blue);color:white}.rail strong{font-size:15px}.rail small{line-height:1.4;font-size:12px}.rail.on strong{color:#1348a6}
+.demo{display:grid;grid-template-columns:minmax(0,1.75fr) minmax(287px,1fr);gap:18px;align-items:stretch}
+.mock{border:1px solid #d5deeb;background:#edf2f9;border-radius:17px;overflow:hidden;min-width:0;display:flex;flex-direction:column}
+.mocktop{background:#fff;justify-content:space-between;font-size:13px;border-bottom:1px solid var(--line);padding:13px 20px;color:#4b617f}
+.bulbs{display:flex;gap:4px}.bulbs i{display:block;width:8px;height:8px;border-radius:50%;background:#cfdaea}
+.mockbody{padding:clamp(17px,2.2vw,32px);margin:auto 0}
+.sheet{background:white;border:1px solid var(--line);border-radius:13px;box-shadow:0 7px 25px #16365d0b;min-height:333px;display:flex;flex-direction:column}
+.sheethead{border-bottom:1px solid #e7ecf4;padding:14px 21px;gap:6px}
+.sheethead h3{font-size:15px}.sheetbody{padding:21px 23px;flex:1}
+.sheetbody h2{font-size:21px;margin:12px 0 4px}.sheetbody p{font-size:14px;min-height:48px}
+.field{border:1px solid #d7e0ef;padding:9px 12px;border-radius:7px;background:#f6f9fe;color:#355070;overflow-wrap:anywhere;font-size:13px;margin-top:13px}
+.field.bad{border-color:#f5c6b7;background:#fff6f1;color:#a73216}.sheetfoot{padding:12px 22px 18px;gap:16px}.sheetfoot .pills{gap:8px 16px}
+.halo{box-shadow:0 0 0 3px #fff,0 0 0 5px #e6a635!important;margin-right:4px}
+.coach{display:flex;flex-direction:column;gap:15px}.coach h2{font-size:20px}
+.coach p{font-size:14px}.coach .story{border-top:1px solid var(--line);padding-top:15px}
+.stepctrl{border-top:1px solid var(--line);margin-top:auto;padding-top:16px;justify-content:space-between;gap:8px}
+.segs{display:flex;gap:6px;margin:2px 0}.segs button{height:17px;flex:1;position:relative;display:flex;align-items:center}
+.segs button:before{content:"";width:100%;height:5px;background:#e2e9f5;border-radius:3px}.segs button.on:before{background:#3c75da}
+.segs button:hover:before{background:#8aabea}.tasks{display:grid;gap:10px;margin:14px 0}
+.tasks label{display:flex;align-items:flex-start;gap:10px;font-size:14px}.tasks input{accent-color:var(--blue);flex-shrink:0;width:16px;height:16px;margin:4px 0 0}
+.proof{display:grid;grid-template-columns:minmax(0,1.55fr) minmax(250px,1fr);gap:17px;align-items:start}
+.proof .card{padding:20px}.record{width:100%;display:grid;grid-template-columns:26px 1fr auto;gap:10px;text-align:left;padding:14px 0;border-bottom:1px solid #e4eaf4;align-items:start}
+.record:last-of-type{border-bottom:none}.record .num{margin-top:3px}.record p{font-size:14px;margin-top:4px}.record .badge{white-space:nowrap}
+.record strong{font-size:15px}.record button:hover{text-decoration:underline}.copy p{margin-top:8px}
+.stat{padding:11px 14px;border-radius:11px;background:#f3f7fd;flex:1;min-width:0}
+.stat b{display:block;font-size:23px;letter-spacing:-.025em;color:#154b9f}
+.stat small{font-size:12px}.flow{display:block;width:100%;text-align:left;overflow:hidden}
+.flow img{display:block;width:100%;height:179px;object-fit:contain;background:#fff;padding:6px;border:1px solid var(--line);border-radius:10px;margin-bottom:9px}
+.flow:hover img{border-color:#83a2d8}
+.smalllist{padding-left:19px;font-size:14px;margin:10px 0}.smalllist li+li{margin-top:7px}
+.hl{background:#f0f6ff}.decision table{min-width:820px;table-layout:fixed}.decision th:first-child{width:164px}.decision th:nth-child(2){width:164px}.decision tbody th{font-size:14px}
+.review{display:grid;gap:18px;grid-template-columns:1fr 1fr;align-items:start;margin-top:18px}
+fieldset{padding:0;border:none;margin:0 0 13px}legend{padding:0;font-size:14px;color:var(--ink);font-weight:630;margin-bottom:5px}
+fieldset select,fieldset input,textarea{max-width:100%;width:100%;font-size:14px;border-radius:8px;color:var(--body);border:1px solid #ccd9ec;background:#fbfcff;padding:8px}
+textarea{min-height:84px;resize:vertical}.card hr{border:0;border-top:1px solid var(--line);margin:17px 0}
+.filters{display:flex;gap:10px;flex-wrap:wrap;margin-top:14px}
+@media(max-width:1080px){
+ .wrap{width:calc(100% - 48px)}.bar{gap:16px}nav{gap:18px}.hero{padding:26px;gap:22px;grid-template-columns:1fr 1.05fr}.tracebox{padding:15px}.pathrow{grid-template-columns:74px 1fr;gap:6px}
+ .hero h1{font-size:31px}.grid,.demo{gap:13px}.card{padding:19px}.btn{padding:9px 13px}.compact{padding:0 17px}.proof .card{padding:17px}.links{gap:7px}
+}
+@media(max-width:900px){
+ .bar{flex-wrap:wrap;gap:0;padding-top:12px}.toptools{margin-left:auto}nav{width:100%;order:3;justify-content:space-between;gap:12px;height:48px;overflow:auto}
+ .hero,.demo,.proof,.review{grid-template-columns:1fr}.hero p{max-width:none}.hero .pills{margin-top:15px}
+ .grid:not(.two){grid-template-columns:1fr}.heading{align-items:start;flex-direction:column}
+ .coach{gap:10px}.demo .sheet{min-height:275px}.sheetbody p{min-height:0}.foot{flex-wrap:wrap;gap:3px}
+ main{padding-top:23px}.rail{padding:12px;gap:6px}.choose{grid-template-columns:1fr}.choose select{width:max-content}
+ .grid.figures{display:flex;overflow:auto;padding:2px 0 8px}.figures .card{min-width:260px;flex:1}
+}
+@media(max-width:620px){
+ .wrap{width:calc(100% - 30px)}nav{gap:15px}nav button{font-size:14px}nav button .num{display:none}
+ .grid.two{grid-template-columns:1fr}.brand{font-size:15px}.hero{padding:22px 18px;gap:17px}
+ .hero h1{font-size:clamp(24px,6.7vw,31px)}.hero p{font-size:14px}.hero .pills{gap:11px}.tracebox{padding:11px 12px}.pathrow{grid-template-columns:67px 1fr}
+ .steps{grid-template-columns:1fr 12px 1fr 12px 1fr;font-size:11px}.steps span{padding:5px 2px}.pathrow strong{font-size:12px}
+ .pathrow{padding:10px 0}.tracebox h3{font-size:14px}.card{padding:16px}.card.compact{padding:0 16px 5px}
+ .rails{gap:6px}.rail{grid-template-columns:1fr;gap:4px;border-radius:9px;padding:9px}
+ .rail .letter{display:none}.rail strong{font-size:13px}.rail small{font-size:11px}
+ .pill{font-size:13px;padding:6px 9px}.heading{margin-bottom:16px}.heading p{font-size:14px}
+ .top{position:static}.mocktop{padding:10px 12px;gap:4px}.bulbs{display:none}.sheethead,.sheetbody{padding:14px}.sheetfoot{padding:7px 14px 16px}.mockbody{padding:11px}
+ .sheetbody h2{font-size:18px}.stepctrl{flex-wrap:wrap}
+ th,td{padding:11px 12px}.compare tr>:first-child{width:94px}.compare table{min-width:560px}.tbl{font-size:13px}
+ .note{padding:15px}.stat{padding:9px}.stat b{font-size:20px}.stats{gap:5px}.stat small{font-size:11px}
+ .dhead,.dbody{padding:15px}.dhead h2{font-size:18px}.record{gap:4px;padding:13px 0;grid-template-columns:23px 1fr}
+ .record .badge{grid-column:2;justify-self:start}.profile,.coach,.sheet,.proof .card{min-width:0}
+ .kicker{font-size:11px}.section{margin-top:22px}.section h2{font-size:19px}.ref{gap:8px}
+ .tracebox .between small{display:none}
+}
+@media print{
+ @page{size:A4;margin:15mm}
+ header,main,footer,dialog,#toast,.skip{display:none!important}body{background:white;font-size:10pt;line-height:1.55;color:#1b304e}
+ #print{display:block}#print section{break-before:page}#print h1{font-size:22pt;margin:6mm 0}#print h2{margin-top:5mm;margin-bottom:2mm;font-size:15pt}
+ #print h3{margin:5mm 0 1mm;font-size:12pt}#print p{margin-bottom:2mm}
+ #print th,#print td{font-size:9pt;padding:2mm 2.5mm}#print tr{break-inside:avoid}#print .sheetimg{width:91%;display:block;margin:auto}#print .printref{font-size:9pt;overflow-wrap:anywhere}#print .badge{border:1px solid #ddd}
+}
+.pathrow{padding:8px 3px}.tracebox>small{display:block;margin-top:7px}
+.hero p{max-width:540px;text-wrap:pretty}.hero h1{line-height:1.35}
+@media(min-width:901px) and (max-height:840px){
+ body[data-view="demo"] .heading{margin-bottom:14px;align-items:center}
+ body[data-view="demo"] .heading h1{margin-top:0;font-size:26px}
+ body[data-view="demo"] .heading .kicker{display:none}
+ body[data-view="demo"] main{padding-top:16px}
+ body[data-view="demo"] .rails{margin:10px 0 12px}
+ body[data-view="demo"] .rail{padding:9px 16px}
+ .mockbody{padding:15px 20px}.sheet{min-height:275px}.sheetbody{padding:14px 20px}.sheetbody h2{font-size:19px;margin-top:8px}.sheetbody p{min-height:24px}
+ .sheethead{padding:10px 20px}.mocktop{padding:9px 20px}.coach{gap:10px;padding:17px 20px}.coach h2{font-size:18px}.coach .story{padding-top:11px}.stepctrl{padding-top:11px}
+ body[data-view="home"] main{padding-top:21px}.hero{padding:23px 31px}.tracebox{padding:14px 20px}.pathrow{padding:6px 3px}.section{margin-top:19px}.lens{padding:17px 20px;gap:7px}
+}
+@media(max-width:380px){.pathrow{grid-template-columns:60px 1fr;gap:4px}.steps span{font-size:10px}.hero{padding:17px 12px}.tracebox{padding:10px 8px}.steps{grid-template-columns:1fr 10px 1fr 10px 1fr}.small{overflow-wrap:anywhere}.sheetfoot{gap:7px}.sheetfoot .btn{white-space:normal}}
+
+.liveGrid{display:grid;grid-template-columns:minmax(310px,.85fr) minmax(0,1.9fr);gap:18px;align-items:stretch}
+.liveLeft{padding:15px;align-self:stretch}.cloudtabs{display:grid;grid-template-columns:1fr 1fr;gap:7px;border-radius:12px;background:#f1f5fb;padding:5px}
+.platform{padding:9px 7px;border:1px solid transparent;border-radius:9px;display:grid;gap:2px;text-align:center}.platform small{font-size:12px}
+.platform.selected{background:#fff;box-shadow:0 2px 7px #1b3a6210;border-color:#c7d9fb}.platform.selected strong,.phase.selected .titleline{color:#114ba7}
+.timeline{display:grid;gap:4px;margin-top:12px}
+.phase{display:flex;position:relative;align-items:center;gap:11px;border:1px solid transparent;border-radius:9px;padding:9px 10px;font-size:14px;min-height:46px}
+.phase.selected{background:#edf4ff;border-color:#ccdef7;font-weight:640}
+.phase .orb{display:grid;place-items:center;height:23px;width:23px;flex-shrink:0;border:1px solid #bfcde1;font:600 12px ui-monospace,monospace;border-radius:50%;background:white;color:#4b6487}
+.phase.selected .orb{background:var(--blue);border-color:var(--blue);color:white}.phase .badge{margin-left:auto;font-size:11px;white-space:nowrap}
+.phase:hover,.platform:hover{border-color:#afc9f7}
+.liveRight{display:flex;flex-direction:column;padding:24px 28px}.liveRight h2{margin:12px 0 3px;font-size:clamp(20px,2.1vw,26px)}
+.livePanel{background:#f6f9fe;border:1px solid var(--line);border-radius:12px;margin:17px 0 14px;padding:18px 20px}
+.livePanel .field{background:white;display:flex;align-items:center;gap:5px 14px;flex-wrap:wrap;margin:12px 0}
+.livePanel .field .small{color:#445d81}.livePanel .mono{color:#144a96;font-weight:600;font-size:14px}
+.livePanel p,.insight{font-size:14px;line-height:1.75}.insight{padding:0 1px 16px}
+.liveRight .stepctrl{padding-top:13px}.liveRight .kicker{letter-spacing:0}
+@media(max-width:950px){.liveGrid{grid-template-columns:1fr}.timeline{display:flex;flex-wrap:wrap;gap:7px}.phase{padding:6px 10px;background:#fbfcfe;border-color:var(--line);gap:6px;min-height:auto}.phase .badge{display:none}.phase .orb{width:18px;height:18px}.platform{display:flex;justify-content:center;align-items:center;gap:9px}.liveRight{padding:20px}}
+@media(max-width:620px){.liveGrid{gap:10px}.liveLeft{padding:10px}.platform{display:grid;gap:2px;padding:5px}.timeline{margin-top:8px;gap:5px}.phase{font-size:12px;padding:5px 7px}.phase .orb{display:none}.liveRight{padding:15px}.liveRight .between{gap:7px}.livePanel{padding:14px;margin:12px 0}.livePanel .field{display:grid}.liveRight h2{font-size:19px}.liveRight .stepctrl{flex-wrap:nowrap}.liveRight .stepctrl .btn{font-size:13px}}
+@media(min-width:901px) and (max-width:1100px){.bar{gap:11px}nav{gap:15px}nav button{font-size:14px}.toptools{gap:8px}.wrap{width:calc(100% - 40px)}}
+@media(min-width:951px) and (max-height:790px){body[data-view=live] main{padding-top:14px}.liveLeft{padding:12px}.liveRight{padding:16px 24px}.livePanel{margin:12px 0;padding:12px 17px}.phase{min-height:40px;padding:7px 10px}.timeline{gap:3px;margin-top:7px}.liveRight h2{margin-top:6px}body[data-view=live] .heading{margin-bottom:14px}body[data-view=live] .heading h1{font-size:27px;margin:3px 0}body[data-view=live] .heading .kicker{display:none}}
+
+@media(max-width:620px){
+ body header .bar nav#nav{display:grid;grid-template-columns:repeat(3,1fr);gap:0 8px;overflow:visible;height:auto;width:100%;padding:6px 0 4px}
+ header .bar nav#nav button{font-size:13px;line-height:1.4;border:0;margin:0;padding:7px 0;border-radius:7px;height:35px}
+ header .bar nav#nav button[aria-current=page]{background:#eaf2ff}
+ .heading h1,.liveRight h2{text-wrap:balance}
+ .card .livePanel .mono{word-break:break-word}
+}
+.hero h1{font-size:clamp(27px,2.55vw,36px);letter-spacing:-.045em}.hero p{max-width:493px;text-wrap:pretty}.hero{grid-template-columns:1fr 1fr}
+.row,.between{min-width:0}.hero .kicker{font-family:inherit;font-size:13px;font-weight:600;letter-spacing:.05em}
+@media(max-width:900px){.hero{grid-template-columns:1fr}.bar nav{scrollbar-width:thin;scrollbar-color:#bacce6 transparent;justify-content:flex-start;gap:clamp(16px,4vw,32px)}.hero p{max-width:100%}}
+@media(max-width:620px){.hero h1{font-size:clamp(21px,5.6vw,28px)}.hero .pills{gap:7px 14px}.pathrow strong{font-size:12px}.hero .kicker{font-size:12px}.hero .btn,.hero .link{font-size:13px}.hero .btn{padding:9px 12px}.hero .steps{grid-template-columns:1fr 11px 1fr 11px 1fr}.hero .steps span{font-size:11px;white-space:normal}.bar nav{gap:18px;padding-right:8px}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style></head>
+<body>
+<a class="skip" href="#main">跳至正文</a>
+<header class="top"><div class="wrap bar">
+<button class="brand" data-view="home" aria-label="返回研究首页"><svg viewBox="0 0 36 36" width="33" height="33" aria-hidden="true"><rect width="36" height="36" rx="10" fill="#1959d1"/><path d="M7 13 18 7l11 6-11 6Z" fill="#fff"/><path d="m7 18 11 6 11-6m-22 5 11 6 11-6" fill="none" stroke="#bcdbff" stroke-width="2" stroke-linejoin="round"/></svg><div>环境构建调研<small>MANAGED AGENTS</small></div></button>
+<nav id="nav" aria-label="调研章节"></nav>
+<div class="toptools"><button class="plain" data-sources="all" id="sourceBtn">证据索引</button><button class="icon" title="打印研究摘要" aria-label="打印研究摘要" data-print><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9V3h12v6M6 17H3V9h18v8h-3M6 14h12v7H6zM17 11.5h1"/></svg></button></div>
+</div></header>
+<main id="main" class="wrap" tabindex="-1"></main>
+<footer class="wrap foot"><span>独立产品调研　/　Managed Agents　·　2026.12.28</span><span>界面观察仅代表本次样本　·　非厂商官方说明</span></footer>
+<dialog id="dialog" aria-label="详细资料"><div id="modal"></div></dialog>
+<div id="toast" role="status"></div>
+<section id="print" aria-label="打印摘要"></section>
+<script>const refs={"V5":["方舟 · 控制台观察","2026-12-28 · 北京 · 环境配置与预置环境详情","核实了预装包表单、网络默认项、预构建空表和重新构建入口。自定义环境在服务开通步骤停止。复盘见「控制台实测」。"],"A6":["百炼 · 控制台观察","2026-12-28 · 北京 · 一份临时环境的创建、修改与归档","实测两个版本声明、缺失版本、格式错误、恢复和进入列表后回查。没有运行模型或在会话中验证安装。复盘见「控制台实测」。"],"P1":["PyPI · six 发布历史","https://pypi.org/project/six/#history","在测试日查询官方发布目录。1.16.0 与 1.17.0 均有发布，未查到 9999.0.0。此结论不涵盖厂商镜像或私有包源。"],"V1":["方舟 · 配置云环境","https://docs.volcengine.com/docs/ark/configure-cloud-environment?lang=zh","见「环境配置与 Session 的关系」「环境构建」。预构建、自动快照及受限网络有不同条件。"],"V2":["方舟 · 构建环境 API","https://docs.volcengine.com/docs/ark/create-environment-build-api?lang=zh","手动构建按 202 受理。文档列出 Idempotency-Key 和重复构建冲突。"],"V3":["方舟 · 查询环境构建历史","https://ark.volcengine.com/region:cn-beijing/docs/list-environment-builds-api","按环境 ID 倒序分页，包含状态和失败的 error_code、error_message。"],"V4":["方舟 · 控制台快速入门","https://ark.volcengine.com/region:cn-beijing/docs/quick-start-console","第 2 步说明首次启动安装。对照 V1 时要区分是否已有预构建快照。"],"A1":["百炼 · 云端托管环境","https://help.aliyun.com/zh/model-studio/managed-agents-cloud-hosting","见「环境预热」。有预装包时可能需要数分钟以上，准备期间不能绑定会话。"],"A2":["百炼 · 创建 Environment","https://help.aliyun.com/zh/model-studio/environment-create","返回环境对象。包配置按管理器分组。"],"A3":["百炼 · 查询 Environment","https://help.aliyun.com/zh/model-studio/environment-get","本次核对的响应字段未列出构建状态，不能据此判定控制台是否展示进度。"],"A4":["百炼 · 更新 Environment","https://help.aliyun.com/zh/model-studio/environment-update","运行中会话使用绑定时快照，依赖更新按整组替换。"],"A5":["百炼 · 控制台快速开始","https://help.aliyun.com/zh/model-studio/managed-agents-quick-start","按控制台路径核对配置与启动步骤。"],"K1":["Kimi · 执行环境","https://platform.kimi.com/docs/hosted-agents/environments","重点看「等待执行环境构建完成」。最新配置状态和会话实际绑定版本可不同。"],"K2":["Kimi · 使用控制台","https://platform.kimi.com/docs/hosted-agents/console","提供环境列表、筛选、快速开始与创建会话的官方图示。"],"O1":["OpenMA · 保存配置","https://github.com/openma-ai/open-managed-agents/blob/c917eae4477f9b1025ad1bacdbd1c32e5e62b8ce/packages/managed-agents-application/src/environments/application.ts#L193-L297","createEnvironment 规范化配置、检查约束并写入存储。"],"O2":["OpenMA · 安装入口","https://github.com/openma-ai/open-managed-agents/blob/c917eae4477f9b1025ad1bacdbd1c32e5e62b8ce/packages/control-plane-node/src/lib/environment-packages.ts#L18-L51","沙箱准备阶段负责真正安装。安装失败会由外层抛出错误。"],"O3":["OpenMA · 复用标记","https://github.com/openma-ai/open-managed-agents/blob/c917eae4477f9b1025ad1bacdbd1c32e5e62b8ce/packages/sandbox/src/environment-packages.ts#L293-L403","同一容器命中标记、工作区恢复与新容器走不同路径。"],"O4":["OpenMA · 快照缓存","https://github.com/openma-ai/open-managed-agents/blob/c917eae4477f9b1025ad1bacdbd1c32e5e62b8ce/packages/session-runtime/src/session-sandbox-environment-cache.ts#L1-L25","具备条件时，首次成功安装后可异步准备快照。"],"O5":["OpenMA · 适配器条件","https://github.com/openma-ai/open-managed-agents/blob/c917eae4477f9b1025ad1bacdbd1c32e5e62b8ce/packages/control-plane-node/src/lib/environment-cache.ts#L155-L178","能否创建缓存取决于适配器能力。此处未连接云端适配器。"],"O6":["OpenMA · 控制台详情","https://github.com/openma-ai/open-managed-agents/blob/c917eae4477f9b1025ad1bacdbd1c32e5e62b8ce/apps/console/src/pages/EnvironmentDetail.tsx#L154-L189","本地浏览器实测先创建、再进入详情保存 Packages。另见本地实验记录。"],"C1":["Claude · Cloud environment setup","https://platform.claude.com/docs/en/managed-agents/environments","Packages、Networking 和生命周期说明。限制网络且声明依赖时需允许包管理器。"],"E1":["E2B · JavaScript SDK 2.68.0","https://docs.e2b.dev/sdk-reference/js-sdk/v2.68.0/template","build、buildInBackground、getBuildStatus 提供不同的等待边界。"],"E2":["E2B · Get build status","https://docs.e2b.dev/api-reference/templates/get-build-status","可读取 logEntries、reason 和偏移。"],"E3":["E2B · Get template v2","https://docs.e2b.dev/api-reference/templates/get-template-v2","defaultBuild 与 buildStatus 分别表达当前默认可用构建、最近一次默认标签构建状态。"],"E4":["E2B · List template builds","https://docs.e2b.dev/api-reference/templates/list-template-builds","按模板列出构建记录。"],"H1":["百炼 Harness Sandbox · 创建模版","https://help.aliyun.com/zh/model-studio/sandbox-api-template-create","返回 templateID、buildID，启动实例前等待 ready。"],"H2":["百炼 Harness Sandbox · 获取构建状态","https://help.aliyun.com/zh/model-studio/sandbox-api-template-build-status","含日志条目、失败原因和状态。仅适用于这个沙箱产品。"],"F1":["阿里云 FC · 自定义镜像模板","https://help.aliyun.com/zh/functioncompute/build-a-custom-image-template","见「查询构建状态」「删除模板」。删除会终止进行中的构建。"],"G1":["火山 AgentKit · 自定义镜像","https://docs.volcengine.com/docs/agentkit/build-use-custom-sandbox-image?lang=zh","CLI 构建和推送镜像，CP 流水线节点可看构建日志。"],"D1":["Daytona · SnapshotService","https://www.daytona.io/docs/en/typescript-sdk/snapshot/","create 支持 onLogs、timeout 等参数。"],"T1":["腾讯云 Agent Runtime · 创建自定义沙箱","https://cloud.tencent.com/document/product/1814/127487","准备自定义镜像、配置健康检查和启动参数，之后再用工具启动实例。"],"B1":["GitHub Codespaces · 配置预构建","https://docs.github.com/en/codespaces/prebuilding-your-codespaces/configuring-prebuilds","可选失败通知以及工作流日志链接，取决于通知设置。"],"Q0":["七牛云 · 配置云端环境","https://developer.qiniu.com/products/managed-agents/execution-environments/environment","公开文档的预装软件包、规格、版本冲突与安装失败章节。依据公开资料，未实测账号。"]};
+const products=[{"id":"q","name":"七牛云","full":"七牛云 Managed Agents","color":"#1959d1","tag":"创建与更新时校验","source":"Q0","how":"Managed Agents 文档 → 执行环境 → 配置云端环境 → 软件包安装失败。","what":"公开契约说明，安装失败时创建请求不会生成环境，更新请求也会保留原配置。","ask":"长时间等待时，页面能否展示明确阶段？离页后是否能找回同一次尝试？","rows":["创建或更新时可声明预装包，切换规格会重新准备环境。","若安装导致构建失败，创建或更新请求直接返回错误。无需安装时的响应耗时待测。","?公开说明覆盖成功响应与错误，操作期间的进度展示需实测。","构建报错时提供有限长度的摘要。未核实控制台是否能查历史或增量日志。","同包不同版本，Portal 提示冲突，API 数组按最后一条取值。构建失败、超时等公开 API 均可能返回 500。","支持更新配置。独立重建及取消入口待测。","?关闭页面、响应丢失时的结果回查待测。","创建会话可引用环境 ID。构建进行中能否绑定尚未核实。","安装失败时保留原有配置。规格变更针对新会话。现有任务及版本切换细节待测。"]},{"id":"v","name":"火山方舟","full":"火山方舟 Managed Agents","tag":"配置与构建分开","color":"#285ccc","source":"V1 V2 V3 V4 V5","how":"方舟 → Managed Agents → 环境 → 环境配置。手动调用 POST /api/v3/environments/{environment_id}/builds，再按环境查历史。","what":"配置有独立 ID，手动预构建有自己的受理、幂等和历史规则。不要把构建接口的 202 直接套给创建环境。","ask":"无现成快照且允许所有域名时，保存后多久能看到第一条构建记录？","rows":["表单写明保存时预装。快速入门也描述首次启动安装。文档说明 limited 跳过自动预构建，手动请求报 400。","手动构建 API 返回 202 和构建 ID。实测自定义创建在服务开通前停止，不推断它的返回时机。","预置环境详情有预构建页，列出状态、开始、完成、过期时间。API 有进行中、成功、失败和过期相关状态。","实测预构建空表。文档支持分页历史和失败摘要。有记录时能否查看逐行日志待测。","构建历史带错误码和失败描述。受限网络手动构建报 400。等待超时如何展现待测。","实测见“重新构建”，未点击。手动 API 同幂等键回原记录，相同配置可能 409。取消待测。","可凭环境 ID 重查历史。关闭控制台后在途请求如何处理待测。","已有快照可直接使用。构建中首次创建会话会等、冷启动还是拒绝，待测。","构建失败保留先前成功结果。自定义配置更新不自动改已有会话，已有会话可显式升级。"]},{"id":"a","name":"阿里云百炼","full":"阿里云百炼 Managed Agents","tag":"创建后可能预热","color":"#ad5712","source":"A1 A2 A3 A4 A5 A6 P1","how":"百炼 → Managed Agents → 环境 → 添加环境。快速开始也有环境配置步骤。","what":"列表和详情展示准备状态。缺失版本和冲突声明也曾显示可用，需另测实际导入。","ask":"“可用”时实际导入哪个版本？如果安装失败，用户从哪里获取原因？","rows":["创建时配置预装包，可能在创建后预热数分钟以上。无包即时可用。","创建后先看到准备中详情，再变为可用。仅观察 UI，没有测 HTTP 状态码或精确耗时。","实际列表与详情都有准备中、可用标签。状态筛选是全部、活跃、已归档。文档 GET 字段未列构建状态。","在该环境的准备中详情中未见逐行日志或历史入口。无真实安装失败样本，仍需复核。","提交 six== 显示 INVALID_PACKAGE_SPEC 与请求标识。缺失版本和冲突版本均曾显示可用，未验证导入。构建超时待测。","编辑可修改依赖，格式报错后保留输入。准备时未见专用取消按钮，重建与后台停止待测。","已经受理后，离开详情可从环境列表再进入查看。响应前关页和断网待测。","文档称预热中创建会话会报 invalid_parameter。未在账号内启动会话。","文档称运行中会话保留绑定快照。格式错误时原配置仍在。真正的构建失败是否保旧待测。"]},{"id":"k","name":"Kimi","full":"Kimi Hosted Agents","tag":"版本就绪后生效","color":"#136d61","source":"K1 K2","how":"Kimi 托管智能体 → 环境 → 创建环境。通过 GET /v1/environments/{id} 查看 build_status。","what":"最新配置的构建状态和新会话实际绑定的版本可以不同。只显示一个失败标签会让人误解。","ask":"如果 V2 未就绪，新会话用 V1 是否需要用户明确确认？","rows":["创建或替换环境配置后，异步构建新版本，预装依赖后再执行初始化脚本。","保存后按环境 ID 查询最新配置的 build_status。","列表可按状态筛选，API 区分 building、ready、failed。","?已核实状态查询。实时日志、逐次构建历史及保留时长待测。","初始化脚本非零退出会使构建失败。依赖错误定位与超时展示待测。","PATCH 替换完整 config 会异步构建新版本。原样重建、取消待测。","可凭 ID 重查最新配置状态。浏览器在响应前关闭的效果待测。","首次无 ready 版本时失败。更新仍在构建或失败时，API 可用最近 ready 版本。","会话绑定创建时最新的 ready 版本，之后更新不影响它。控制台如何提示回退待测。"]},{"id":"o","name":"OpenMA","full":"OpenMA · Node 自托管","tag":"准备沙箱时安装","color":"#6154ad","source":"O1 O2 O3 O4 O5 O6","how":"本地 Console → 环境 → 创建环境 → 点开行 → Packages → Add package row → Save changes。API 可在创建时带包。","what":"保存配置、沙箱安装、可选缓存是三件事。本地能够保存当前包源无法提供的版本。","ask":"把失败留到沙箱准备时，用户能否回到那一项配置并继续？","rows":["Node 路径在准备沙箱时安装。满足适配器条件可在成功后后台制作快照。","本地创建含不可用版本的配置返回 201，可再次 GET。没有验证安装成功。","本地环境列表显示资源信息，保存提示 Environment saved。未见逐步构建状态。","安装函数会报告失败，底层有进度回调。未证实用户能看到实时或历史构建日志。","空白名称、受限网络未放行包管理器实测 400。安装器在不可用版本上抛出 setup failed。","更新配置 200，调用安装器可恢复。未核到独立重建或取消入口。","本地保存后刷新可找回依赖配置。保存中断与沙箱准备中断待测。","配置存在不代表依赖可运行。未通过完整会话链路实测准备失败后的前端状态。","?已验证更新配置与单独调用安装器。运行中会话如何过渡及失败回滚待测。"]},{"id":"c","name":"Claude","full":"Claude Managed Agents","tag":"依赖与网络校验","color":"#99532f","source":"C1","how":"Claude Platform 文档 → Managed Agents → Cloud environment setup → Packages / Networking。","what":"把网络策略和依赖声明联合检查，能提前拦住一类执行时才会暴露的问题。","ask":"七牛的安装网络和运行网络是否相同？先验证后再决定能否借鉴此规则。","rows":["文档保证 Agent 使用沙箱前安装所需依赖。具体触发点待测。","?创建返回环境 ID。等待边界和是否预热待测。","?本次资料未核到可供用户持续跟踪的构建状态。","?未核到按构建查询的用户日志。","limited 且配置包时，未放行包管理器会收到 400。安装失败、超时待测。","允许更新环境。取消构建、重建同一配置待测。","?离页后能否追踪构建待测。","?环境可以复用，每个会话有独立实例。准备中能否创建待测。","环境没有内建版本管理，官方建议自行记录更改。不能由此推断旧会话会自动切换。"]}];
+const criteria=["构建时机","提交如何返回","如何查进度","实时与历史日志","错误与超时","修改、重试、取消","离开页面后","新会话怎么选","更新与旧会话"];
+const neighbors=[["E2B Templates","同一份构建支持两种等待方式","SDK 可等结果并接收日志，也可先返回 ID 再查询。defaultBuild 和 buildStatus 分别说明哪一版能启动、最新构建是否完成。","可借鉴双状态。SDK 取消等待没有证明后台停止。","E1 E2 E3 E4"],["百炼 Harness Sandbox","构建状态可带结构化失败原因","模板创建返回两个 ID。状态接口有 building、ready、error，另有日志条目和 reason。","仅为模版 API，不代替百炼 Managed Agents 环境证据。","H1 H2"],["火山 AgentKit","镜像构建日志按节点定位","CLI 构建镜像并推送到 CR，进入 CP 工作区的流水线运行记录，按节点看日志。","可学按步骤排错。额外镜像仓库与流水线对简单选包过重。","G1"],["阿里云函数计算 FC","终止构建有明确副作用","该模板接口允许在构建中删除模板，删除会终止在途构建。","删除资源与取消一次更新后果不同。不能拿删除旧环境代替停止 V2。","F1"],["Daytona Snapshots","等待时也能提供日志","TypeScript SDK 的 snapshot.create 可传 onLogs 与 timeout，外部可消费日志片段。","可把进度与等待方式分开设计。调用超时不证明远端已停止。","D1"],["腾讯云 Agent Runtime","镜像可用还要过健康检查","自定义沙箱工具要求镜像中有可执行的 envd，支持配置健康检查，然后用该工具启动实例。","模板就绪与实例实际能跑要分开验收。其镜像流程不等于托管环境选包。","T1"],["GitHub Codespaces","离开页面后收到失败线索","可配置预构建失败邮件，附工作流日志链接。是否收到还受通知偏好影响。","长构建可选通知，第一步仍是让每次操作有可回看的记录。","B1"]];
+const scenes=[{"name":"装错版本","desc":"pip · six==9999.0.0","why":"同一个不存在的版本，用户会在哪一步发现，又能否回到出错字段？","ref":"A6 P1 Q0 O2","steps":[[["info","待提交","给数据分析环境预装 six","依赖格式满足要求。只有执行安装才能核实包源能否提供这个版本。","创建运行环境","语法检查不会访问包仓库。","six==9999.0.0"],["wait","正在创建","请保持页面打开","安装预装依赖需要时间，请等待运行环境就绪。","查看构建结果","后端在同一个请求内轮询。页面不知道正在安装哪一项。","POST 仍在等待"],["bad","未创建","pip 依赖安装失败","未找到指定版本，请检查版本。","修改版本","能确定管理器与版本问题时，可给出下一步。无法定位具体包时不要猜测。","pip · 版本不可用"],["info","已修正","改为可用的 six 版本","保留其他输入，再次提交。","重新创建","同页修改可以复用表单。离开后没有独立的失败构建记录。","six==1.17.0"],["ok","就绪","环境可以用于新会话","模板就绪后保存环境，打开运行环境详情。","查看结论","这里展示假设的成功路径。实际验收还要在会话里导入依赖。","模板已就绪","V1"]],[["info","待提交","给数据分析环境预装 six","检查通过后会开始构建。尚未确认该版本可安装。","提交构建","候选 B 保留同一套表单，对慢路径建立一条持久记录。","six==9999.0.0"],["wait","准备中","已经收到构建请求","已保存本次配置。现在可以离开，稍后从运行环境列表查看。","查看本次记录","只有服务端可靠保存任务并接管执行后，才能承诺可以离开。","构建 #02 · 尚未就绪"],["bad","安装失败","检查 six 的版本","当前包源未找到 six==9999.0.0。请检查版本或来源，修改后再构建。","返回出错字段","包名必须有可靠的结构化依据。只能识别管理器时降级为 pip 提示，避免错误归因。","pip · 未找到版本 · 记录 #02"],["info","已修正","修改预装依赖","保留原失败记录和其他配置。重新提交会产生一次新的构建。","创建新尝试","新尝试与原请求重试不同。前者换请求标识，后者沿用原标识。","six==1.17.0"],["ok","就绪","环境已可用","新模板已验证并生效。可创建会话，或回看上次失败。","查看结论","应以新会话执行一条导入命令验收。仅返回 ready 不能验证实际运行。","构建 #03 · 通过","V1"]],[["info","待提交","给数据分析环境预装 six","提交后先存配置，准备沙箱时再安装。","保存配置","假设采用延后安装路线，明确区分保存和就绪。","six==9999.0.0"],["info","已保存","依赖尚未验证","开始准备沙箱时才会尝试安装。","开始使用","首屏返回快，等待与故障进入首次使用阶段。","配置 V1"],["bad","准备失败","首次任务被依赖阻塞","安装器找不到 six==9999.0.0，请回到环境配置修正。","修正依赖","独立调用安装器可以复现失败，本例的会话流程为设计推演。","setup failed"],["info","重新准备","重新准备运行资源","修改后的配置用于新的准备尝试，明确哪些任务尚未执行。","验证导入","禁止在执行结果不确定时自动重放原任务。","six==1.17.0"],["ok","已验证","导入依赖成功","新工作区内的依赖可以使用。","查看结论","已验证的是此实例。不同实例能否复用取决于镜像和快照策略。","import six → 1.17.0","V2"]]]},{"name":"离开再回来","desc":"等待期间关页","why":"当页面不再等待时，谁负责把这次尝试继续做完？","ref":"V3 A6 E1","steps":[[["wait","正在创建","请保持页面打开","正在等待模板就绪。表单的返回与取消按钮不可用。","模拟关闭页面","下方演示假设客户端的取消信号到达服务端。","POST 仍在等待"],["gray","结果未知","页面已离开","后台是否收到断开信号，取决于浏览器和代理。","重新进入列表","只模拟连接中断传到服务端的情况。窗口关闭并不一定终止服务端工作。","连接已中断"],["gray","未找到新记录","暂时看不到新环境","假设未提交持久记录，用户无法从列表区分失败、尚在进行或已被中断。","查看结论","如果服务端已提交、仅响应丢失，列表可能已经有环境。不能一律重发。","无独立构建 ID 可供用户查询"]],[["wait","准备中","构建记录已保存","可从运行环境列表继续查看，关闭页面不会取消任务。","离开创建页","演示假设已经收到持久化受理确认。响应丢失时需用请求标识找回。","构建 #12"],["gray","已离开","后台继续负责构建","页面不再轮询，服务端仍有执行责任。","返回运行环境","任务有独立生命周期。关闭页面与主动取消必须区分。","构建 #12"],["ok","就绪","同一次构建已经完成","列表可直接进入详情，不需要再次提交。","查看结论","即使完成发生在离开与回来之间，也从服务端重读最终状态。","构建 #12 · 已完成","V1"]],[["info","配置已保存","当前还没有独立构建","环境记录可查，沙箱尚未准备。","离开列表","此分支假设离开前配置已经成功保存。"],["gray","已离开","尚未触发安装","服务端只有依赖声明。","回到环境","仅从配置列表找回记录，无法证明包安装过。"],["wait","准备运行","首次使用时开始安装","把等待移到了用户准备执行任务的时刻。","查看结论","还要为 Session 提供中断恢复与错误跳转。","首次启动"]]]},{"name":"更新失败","desc":"V1 正在使用，提交 V2","why":"更新失败时，已有会话、新建会话、失败记录应分别显示什么？","ref":"K1 E3 Q0","steps":[[["ok","就绪","V1 正在使用","会话 S1 已记录 V1 对应模板。","更新到 V2","V1 与 V2 是演示代号，分别表示已经生效与准备替换的模板。","会话 S1 → V1","V1"],["wait","正在保存","等待替换模板","本次编辑尚未生效。另一个页面读取到的仍是旧配置。","查看更新结果","假设在替换模板就绪前，环境仍可读取并继续使用。","候选 V2","V1"],["bad","更新失败","原有环境仍可用","V2 的依赖未安装成功。详情仍是 V1。","查看结论","原配置能否保留、已有会话是否受影响，都要单独拉通验证。","变更失败 · V1 保留","V1"]],[["ok","就绪","V1 正在使用","会话 S1 已固定 V1 模板和规格。","提交 V2","保留当前可用模板，给变更生成独立记录。","会话 S1 → V1","V1"],["wait","更新中","V1 可用，V2 正在准备","使用当前版本创建会话会选择 V1。需要新依赖请等 V2 完成。","查看更新结果","当前版本与最新尝试分开显示。首次创建还没有可用模板时，环境暂不可选。","构建 #22 · 候选 V2","V1"],["bad","更新失败","V2 失败，V1 仍在使用","原会话继续使用 V1。新会话可明确选择当前的 V1。","以 V1 创建会话","是否要在使用旧版时二次确认，留给评审决定。","V2 · 版本未找到","V1"],["ok","使用当前版","S2 绑定 V1","本次没有启用 V2。可以从失败记录继续修正。","查看结论","仅在新模板 ready 且仍是有效变更时切换。迟到的旧结果不得覆盖新版本。","S1 → V1 · S2 → V1","V1"]],[["ok","已使用","S1 已使用 V1","已有任务正在工作。","提交新配置","假设只保存最新声明，没有提前验证。","S1 → V1","V1"],["info","未验证","V2 已保存","新配置将在创建新沙箱时安装。","启动新任务","是否能回退至 V1 取决于平台是否另存可用模板。","候选 V2"],["bad","启动失败","新任务无法准备依赖","需要修改配置，或显式恢复旧配置。","查看结论","此处假设无自动版本回退。不能推断任何具体竞品都如此。","S2 准备失败"]]]},{"name":"重复提交","desc":"第二次请求先于首次完成","why":"两个相同请求，是用户重试了一次，还是确实需要两个环境？","ref":"V2 E1","steps":[[["wait","请求一","同一份配置首次构建中","尚无已就绪模板可复用。","模拟另一客户端提交","模拟两个客户端提交相同配置。此处假设没有对同一意图防重。","模板创建 × 1"],["wait","请求二","两个请求都在等","首次构建还未完成，第二次查询也没有命中。","放行两个结果","此处模拟并行的两次请求。先到的任务尚未生成可复用模板。","模板创建 × 2"],["ok","分别成功","两个环境都被保存","构建结束后的再次查重可能合用模板，环境记录仍有两条。","查看结论","同样的配置可能来自两次独立意图。避免重试重复提交，需要单独的意图标识。","环境记录 × 2"]],[["wait","已受理","请求 R1 对应构建 #31","客户端为本次创建意图保存稳定标识 R1。","模拟响应丢失","首次受理的持久性必须在应答前得到保证。","R1 → #31"],["gray","查询结果","用 R1 找回同一尝试","同一用户以相同标识重发同一内容时，返回原记录。","重查 R1","相同标识携带不同载荷应拒绝，不能错误覆盖。","没有第二次执行"],["ok","就绪","只创建一个环境","如果用户确实要再创建一个，使用新的标识。","查看结论","请求幂等防重复意图。跨意图复用同一构建是可另行评估的优化。","环境记录 × 1","V1"]],[["info","已保存","配置保存很快","本次响应仍可能丢失。","模拟超时后重发","把安装延后并不能自动解决重复写入。"],["gray","已重复","相同配置保存两份","没有请求幂等约束时，仍可能出现两条记录。","查看结论","要单独设计用户意图标识。此处为假设，不是 OpenMA 并发测试。"]]]},{"name":"超时与取消","desc":"等待结束 ≠ 远端停止","why":"看到超时，用户究竟可以安全地做什么？取消与成功同时发生时，以哪个结果为准？","ref":"E1 F1","steps":[[["wait","正在创建","等待远端状态","当前页面没有独立取消构建的按钮。","模拟超时","假设远端状态更新晚于客户端等待预算。"],["gray","构建超时","这次等待已经超时","页面建议稍后重试，必要时提供 Trace ID。","查看结论","未能确认结果时，不能据此判断构建已失败或停止。","等待截止，结果未知"]],[["wait","核对中","暂时无法确认构建结果","不要重复提交。平台将按原构建标识核对。","申请取消","仅在能确认停止语义时提供取消。否则只允许停止等待。","构建 #42"],["gray","取消申请中","正在确认最终状态","若切换已提交，取消不能反向撤销已经生效的版本。","模拟切换先提交","冲突按服务端持久化顺序裁决。取消先提交则阻止未发布的结果切换，并继续核实资源清理。","候选 V2","V1"],["ok","已完成","V2 已先行生效","取消未生效。已有会话仍保留各自模板。","查看结论","不能在点击取消的瞬间显示已取消。未验证供应商停止能力，取消建议暂缓。","最终状态 · 已完成","V2"]],[["wait","准备中","沙箱正在执行安装","在会话准备阶段遭遇网络超时。","模拟失去连接","运行准备失败与模型执行失败应分别解释。"],["gray","待核对","准备结果尚未确认","先恢复对原会话的观察，避免重复发起任务。","查看结论","用户是否能在会话里恢复准备工作，需要另行设计。"]]]},{"name":"无需构建","desc":"空依赖或缓存命中","why":"能直接完成的路径，有没有必要多一个准备中界面？","ref":"A1 O3","steps":[[["info","待提交","使用默认运行环境","没有额外预装依赖，直接绑定基础模板。","保存环境","假设已有模板可以复用，前端无需额外创建排队页面。"],["ok","就绪","直接进入环境详情","不需要等待新模板构建。","查看结论","仍需核实实例实际启动时长。","直接就绪","V1"]],[["info","待提交","使用默认运行环境","先检查基础模板与可复用结果，无需构建就直接完成。","保存环境","只有确实需要新模板时才引入可追踪的构建任务。"],["ok","就绪","直接进入环境详情","保持短路径的现有操作步数。","查看结论","实际复用仍需按租户、基础模板、包与网络配置隔离。","新模板调用 0 次","V1"]],[["info","待提交","保存基础配置","未额外声明依赖。","开始使用","无需安装新包，用户仍要启动沙箱。"],["ok","无需装包","启动运行实例","没有额外依赖需要安装。","查看结论","配置保存快不代表基础镜像和实例启动没有成本。"]]]}];
+const options=[["A","保留同步，改善反馈","少","长请求持续，离页难追踪","保持既有成功语义，在表单标注错误和可恢复操作。","无法保证离开后继续。若超时来自代理，改文案仍不够。","大量无包或命中缓存，需要新模板的请求少，长等待和重复提交并不突出。"],["B","新模板走后台任务","中高","可离页，须可靠接管","短路径直接完成。需要新模板时先登记任务再返回，等待型调用方可查询同一任务。","任务归属、去重、租约、清理与失败恢复都要建设。不得把超时包装成已受理。","冷构建经常超出链路预算，或用户需要关页后找回。建议作为验证候选。"],["C","保存配置，启动时安装","中高","首次使用承受安装风险","可快速保存环境声明。安装器与实例快照各自复用，适合已有成熟沙箱准备能力的平台。","会话首轮增加安装等待和失败点。既有调用方对创建成功的理解会改变。","产品明确允许配置未验证，且会话准备失败有可恢复路径。当前不宜直接替换。"],["D","所有提交统一先受理","高","状态统一，快路径多一步","统一操作记录与查询方式，前端只维护一种任务流程。","简单创建也得查询状态。改变已有同步接口时，需提供兼容入口或显式版本选择。","几乎所有请求都要构建，或审计要求每次操作有任务记录。尚缺本地业务数据支撑。"]];
+const modes=[["A","同步等待","交互假设","一份请求等待构建结果。示意采用常见同步流程，不代表单一厂商实装。"],["B","按需后台构建","交互假设","无需构建时直接完成。需新模板时先登记可查询记录，再由服务接管。"],["C","保存后按需安装","交互假设","参考先保存配置、在沙箱准备时安装的机制。界面为假设，不代表 OpenMA 原生产品。"]];
+const proposal="保留能立即完成的创建路径。将配置校验、模板可用和首次导入作为独立观察点。对慢构建优先验证记录可查、断连可恢复、更新失败保留当前版本。对错误显示可核实的包名与原因，未知结果不误报安装失败。先收集等待分布和用户反馈，再比较同步与后台方案。";
+// Public, redacted observations. Do not include account state, identifiers, login links or raw logs.
+const cloudItems=[
+ {id:'ali',name:'阿里云百炼',sub:'Managed Agents',kind:'新建、更新、回查',entry:'Managed Agents → 环境 → 添加环境',headline:'显示“可用”时，包一定能导入吗？',lead:'实际提交与编辑一份云端配置。页面状态能说明控制台怎么反馈，是否满足指定版本还要在实例内核对。',ref:'A6 A1 A3 A4 P1',steps:[
+ ['选择依赖','配置','info','添加环境','选择云端，切换到 pip。页面提示多个值用空格分隔。','pip','six==9999.0.0','格式看起来完整。公共 PyPI 的 six 发布列表中未找到这个版本，平台实际使用的包源未确认。'],
+ ['提交后','准备中','wait','已进入详情','新建后进入环境详情，标题旁显示“准备中”，页面仍显示本次依赖声明。','预装包 · pip','six==9999.0.0','在首个可见的准备中页面找到了编辑和归档，未看到逐行日志、取消构建或单独的历史入口。页面返回时机不能代替 HTTP 抓包。'],
+ ['刷新核对','可用','ok','状态变为可用','未改动输入，页面状态变为“可用”。刷新后版本声明和该状态仍在。','预装包 · pip','six==9999.0.0','已验证的是标签和配置回显。没有创建会话，不知道实际装了哪一版、是否使用缓存或是否延后安装。'],
+ ['冲突版本','可用','ok','保存同包的两个版本','输入下列两项后保存，详情先显示“准备中”，随后显示“可用”。重新打开编辑时，两项均保留。','预装包 · pip','six==1.16.0   six==1.17.0','两条声明都显示在页面上。不能由此断定安装了两个版本，也无法判断取舍顺序。'],
+ ['离页重进','可用','ok','回到列表，再打开详情','改为单一版本后，在详情和列表均看到“准备中”。再从列表点查看，详情已经显示“可用”。','预装包 · pip','six==1.17.0','这里测的是提交已受理后的站内导航。在点击保存与拿到应答之间直接关闭浏览器，仍需另测。列表和详情的两次观察有时间差。'],
+ ['格式错误','保存被拒','bad','一个不完整的版本号','在编辑弹窗填入 six== 并保存，短提示给出 INVALID_PACKAGE_SPEC 与请求标识，输入留在弹窗里。','提交内容','six==','此时原详情仍显示 six==1.17.0。这个样例验证了格式错误的反馈，不能代替安装失败后的回滚测试。'],
+ ['清空依赖','可用','ok','移除预装包','清空预装包并保存，首次看到的详情状态为“可用”，页面注明未配置预装包。','预装包','未配置','这是一次更新，不能证明所有空配置的新建都没有中间态。随后已归档临时环境，确认详情显示已归档。']
+ ]},
+ {id:'ark',name:'火山方舟',sub:'Managed Agents',kind:'表单、预置环境',entry:'方舟 → 环境 → 环境配置 → 预置环境 → 数据分析 → 预构建',headline:'“环境活跃”和“快照就绪”能分开看吗？',lead:'控制台将配置、预构建、关联沙箱、关联会话拆开。新建自定义环境与预置环境详情是两条不同的观察路径。',ref:'V5 V1 V2 V3 V4',steps:[
+ ['环境列表','入口核实','info','先选配置或实例','环境页面有“环境配置”和“沙箱实例”两个入口，配置下又区分自定义和预置。','列表字段','名称 / ID　运行方式　环境内容　状态　关联会话　操作','用户能从配置进入相关资源。查看模板与启动实例是两个独立动作。'],
+ ['自定义配置','表单已填','info','预装包与构建脚本分区','创建页将预装包和构建脚本放在“依赖与脚本”。界面说明保存配置会预安装依赖并生成可复用快照。','pip · 仅填表','six==9999.0.0','该说明是界面预期，不能直接得出本次保存已触发构建。网络模式可能影响预构建。'],
+ ['网络条件','现场观察','info','预构建受网络选择影响','所见创建页默认仅允许指定域名，可选择允许所有域名或禁止公网访问。表单另外提供允许访问包管理器的开关。','本次试填','平台公共网络　·　允许所有域名','官方文档说明 limited 环境跳过自动预构建，手动构建会返回 400。不能跨网络模式比较等待时间。'],
+ ['提交边界','未开通','gray','创建进入服务开通流程','点击创建触发额外服务开通和授权。实验在确认前停止，没有创建新的自定义环境。','实测终点','未观察到云端构建结果','下两步来自平台预置环境。手动构建 API 的 202 属于文档证据，不能当作本次创建结果。'],
+ ['预置环境','活跃','ok','查看平台提供的数据分析环境','在预置环境中打开数据分析，看到基础配置、预构建、关联沙箱、关联会话四个页签。','环境类型','预置环境　·　数据分析','“活跃”是环境的标签。要了解构建情况，还需进入预构建页。'],
+ ['预构建记录','暂无记录','gray','每次构建有单独的时间字段','预构建页能看到“重新构建”按钮和记录表，本次所见是空表。','记录表头','状态　开始时间　完成时间　过期时间','没有点击重新构建。空表不能证明没有可用快照，也无法确认有数据时的日志、取消、失败详情入口。']
+ ]}
+];
+const cloudBoundary='2026-12-28 · 北京地域控制台。百炼实测同一份配置的变化与状态，方舟实测表单和预置环境入口。未使用模型、未启动会话或独立实例。两家观察范围不同，不能据此对能力排名。复盘不含账号截图和请求标识。';
+const cloudNotes=[
+ ['百炼','创建 · 公共源未见版本','six==9999.0.0','详情准备中 → 可用，刷新后版本保留','未验证实际安装结果'],
+ ['百炼','编辑 · 冲突声明','six==1.16.0 six==1.17.0','详情准备中 → 可用，两条声明回显','未验证安装取舍'],
+ ['百炼','单一版本与站内返回','six==1.17.0','详情与列表准备中，再进详情为可用','响应丢失和关页待测'],
+ ['百炼','编辑 · 不完整声明','six==','INVALID_PACKAGE_SPEC，弹窗保留输入','不是安装阶段的失败样本'],
+ ['百炼','清空与归档','无预装包','首次观察可用，归档后显示已归档','未永久删除记录'],
+ ['方舟','创建自定义环境','pip 表单','进入额外服务开通流程，未确认','无自定义构建样本'],
+ ['方舟','预置数据分析环境','预构建页','见重新构建按钮和四列空表','未触发重建，日志和真实结果待测']
+];
+</script>
+<script></script>
+<script>const csv="平台,场景,建议操作,证据状态,日期与地域,入口或文档,触发方式与网络,是否已知缓存命中,提交时间,响应时间,可查时间,就绪时间,首次导入时间,HTTP与错误码,日志与脱敏,关页与取消,用户如何恢复,已有会话版本,新会话版本,核查清理,备注\r\n火山方舟 Managed Agents,无包,创建默认环境并启动会话,待实测,,,,,,,,,,,,,,,,,\r\n火山方舟 Managed Agents,冷构建,新配置预装 six==1.17.0，实际导入,待实测,,,,,,,,,,,,,,,,,\r\n火山方舟 Managed Agents,相同配置,复用上述声明，检查环境 ID 和构建 ID,待实测,,,,,,,,,,,,,,,,,\r\n火山方舟 Managed Agents,格式冲突,同一组内填写同包不同版本,待实测,,,,,,,,,,,,,,,,,\r\n火山方舟 Managed Agents,安装失败,改为 six==9999.0.0，记录包源与报错,待实测,,,,,,,,,,,,,,,,,\r\n火山方舟 Managed Agents,修正失败,修改回可用版本，重新提交并导入,待实测,,,,,,,,,,,,,,,,,\r\n火山方舟 Managed Agents,离页,响应前退出，重新进入查原记录,待实测,,,,,,,,,,,,,,,,,\r\n火山方舟 Managed Agents,受理后离页,已受理时刷新列表与详情,待实测,,,,,,,,,,,,,,,,,\r\n火山方舟 Managed Agents,超时或断连,分别记录客户端停止等待与远端最终结果,待实测,,,,,,,,,,,,,,,,,\r\n火山方舟 Managed Agents,重复请求,仅在允许时测试相同请求标识的重复提交,待实测,,,,,,,,,,,,,,,,,\r\n火山方舟 Managed Agents,更新失败,有活动会话时更新失败，核实新旧会话,待实测,,,,,,,,,,,,,,,,,\r\n火山方舟 Managed Agents,更新成功,更新成功后分别导入并记录实际版本,待实测,,,,,,,,,,,,,,,,,\r\n火山方舟 Managed Agents,取消,仅在有明确取消能力时验证操作副作用,待实测,,,,,,,,,,,,,,,,,\r\n阿里云百炼 Managed Agents,无包,创建默认环境并启动会话,待实测,,,,,,,,,,,,,,,,,\r\n阿里云百炼 Managed Agents,冷构建,新配置预装 six==1.17.0，实际导入,待实测,,,,,,,,,,,,,,,,,\r\n阿里云百炼 Managed Agents,相同配置,复用上述声明，检查环境 ID 和构建 ID,待实测,,,,,,,,,,,,,,,,,\r\n阿里云百炼 Managed Agents,格式冲突,同一组内填写同包不同版本,待实测,,,,,,,,,,,,,,,,,\r\n阿里云百炼 Managed Agents,安装失败,改为 six==9999.0.0，记录包源与报错,待实测,,,,,,,,,,,,,,,,,\r\n阿里云百炼 Managed Agents,修正失败,修改回可用版本，重新提交并导入,待实测,,,,,,,,,,,,,,,,,\r\n阿里云百炼 Managed Agents,离页,响应前退出，重新进入查原记录,待实测,,,,,,,,,,,,,,,,,\r\n阿里云百炼 Managed Agents,受理后离页,已受理时刷新列表与详情,待实测,,,,,,,,,,,,,,,,,\r\n阿里云百炼 Managed Agents,超时或断连,分别记录客户端停止等待与远端最终结果,待实测,,,,,,,,,,,,,,,,,\r\n阿里云百炼 Managed Agents,重复请求,仅在允许时测试相同请求标识的重复提交,待实测,,,,,,,,,,,,,,,,,\r\n阿里云百炼 Managed Agents,更新失败,有活动会话时更新失败，核实新旧会话,待实测,,,,,,,,,,,,,,,,,\r\n阿里云百炼 Managed Agents,更新成功,更新成功后分别导入并记录实际版本,待实测,,,,,,,,,,,,,,,,,\r\n阿里云百炼 Managed Agents,取消,仅在有明确取消能力时验证操作副作用,待实测,,,,,,,,,,,,,,,,,\r\nKimi Hosted Agents,无包,创建默认环境并启动会话,待实测,,,,,,,,,,,,,,,,,\r\nKimi Hosted Agents,冷构建,新配置预装 six==1.17.0，实际导入,待实测,,,,,,,,,,,,,,,,,\r\nKimi Hosted Agents,相同配置,复用上述声明，检查环境 ID 和构建 ID,待实测,,,,,,,,,,,,,,,,,\r\nKimi Hosted Agents,格式冲突,同一组内填写同包不同版本,待实测,,,,,,,,,,,,,,,,,\r\nKimi Hosted Agents,安装失败,改为 six==9999.0.0，记录包源与报错,待实测,,,,,,,,,,,,,,,,,\r\nKimi Hosted Agents,修正失败,修改回可用版本，重新提交并导入,待实测,,,,,,,,,,,,,,,,,\r\nKimi Hosted Agents,离页,响应前退出，重新进入查原记录,待实测,,,,,,,,,,,,,,,,,\r\nKimi Hosted Agents,受理后离页,已受理时刷新列表与详情,待实测,,,,,,,,,,,,,,,,,\r\nKimi Hosted Agents,超时或断连,分别记录客户端停止等待与远端最终结果,待实测,,,,,,,,,,,,,,,,,\r\nKimi Hosted Agents,重复请求,仅在允许时测试相同请求标识的重复提交,待实测,,,,,,,,,,,,,,,,,\r\nKimi Hosted Agents,更新失败,有活动会话时更新失败，核实新旧会话,待实测,,,,,,,,,,,,,,,,,\r\nKimi Hosted Agents,更新成功,更新成功后分别导入并记录实际版本,待实测,,,,,,,,,,,,,,,,,\r\nKimi Hosted Agents,取消,仅在有明确取消能力时验证操作副作用,待实测,,,,,,,,,,,,,,,,,\r\n七牛 Managed Agents,无包,创建默认环境并启动会话,待实测,,,,,,,,,,,,,,,,,\r\n七牛 Managed Agents,冷构建,新配置预装 six==1.17.0，实际导入,待实测,,,,,,,,,,,,,,,,,\r\n七牛 Managed Agents,相同配置,复用上述声明，检查环境 ID 和构建 ID,待实测,,,,,,,,,,,,,,,,,\r\n七牛 Managed Agents,格式冲突,同一组内填写同包不同版本,待实测,,,,,,,,,,,,,,,,,\r\n七牛 Managed Agents,安装失败,改为 six==9999.0.0，记录包源与报错,待实测,,,,,,,,,,,,,,,,,\r\n七牛 Managed Agents,修正失败,修改回可用版本，重新提交并导入,待实测,,,,,,,,,,,,,,,,,\r\n七牛 Managed Agents,离页,响应前退出，重新进入查原记录,待实测,,,,,,,,,,,,,,,,,\r\n七牛 Managed Agents,受理后离页,已受理时刷新列表与详情,待实测,,,,,,,,,,,,,,,,,\r\n七牛 Managed Agents,超时或断连,分别记录客户端停止等待与远端最终结果,待实测,,,,,,,,,,,,,,,,,\r\n七牛 Managed Agents,重复请求,仅在允许时测试相同请求标识的重复提交,待实测,,,,,,,,,,,,,,,,,\r\n七牛 Managed Agents,更新失败,有活动会话时更新失败，核实新旧会话,待实测,,,,,,,,,,,,,,,,,\r\n七牛 Managed Agents,更新成功,更新成功后分别导入并记录实际版本,待实测,,,,,,,,,,,,,,,,,\r\n七牛 Managed Agents,取消,仅在有明确取消能力时验证操作副作用,待实测,,,,,,,,,,,,,,,,,\r\n";</script>
+<script>(()=>{ 'use strict';
+const $=id=>document.getElementById(id);
+const esc=v=>String(v).replace(/[&<>"']/g,a=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[a]));
+
+const label=(s,c='gray')=>`<span class="badge ${c}">${s}</span>`;
+const bind=(text,action,arg,cls='btn',attr='')=>`<button class="${cls}" data-${action}="${arg}" ${attr}>${text}</button>`;
+const links=s=>`<span class="links">${s.split(' ').map(i=>bind(i,'sources',i,'src','title="'+esc(refs[i][0])+'" aria-label="查看 '+esc(refs[i][0])+'"')).join('')}</span>`;
+const next=(text,view,style='link')=>bind(text+'　→','view',view,style);
+const chip=(s,action,value,on)=>bind(s,action,value,'pill'+(on?' on':''),'aria-pressed="'+on+'"');
+const pageIntro=(num,title,sub,action='')=>`<div class="heading"><div><div class="kicker">${num}</div><h1>${title}</h1><p>${sub}</p></div>${action}</div>`;
+const section=(title,other='')=>`<div class="section between"><h2>${title}</h2>${other}</div>`;
+let view='home', choice='v', expanded=false, focusRow=-1, lab=0, sc=0, mode=0, step=0, batch=0, currentRaw=null;
+const answers=['','','','',''],checked=new Set();
+const checkItems=['纯配置错误不触发构建，修正时保留其余字段。','模拟提交后丢响应，重试同一意图只能得到同一条记录。','离页与服务重启后能找回结果。观察超时不把云端判为失败。','错误只显示脱敏且可核实的信息。日志不可用不改变结果。','新建无可用模板时禁选。更新失败不覆盖旧版，迟到结果也不能切换。','让老会话再跑一轮，新会话实际导入依赖并核对版本。','若支持取消，验证取消先行与发布先行两种顺序，以及清理失败。'];
+let toastTimer;
+function toast(s){$('toast').textContent=s;clearTimeout(toastTimer);toastTimer=setTimeout(()=>$('toast').textContent='',2700)}
+function pop(title,content,wide=false){
+ $('modal').innerHTML=`<div class="between dhead"><h2>${title}</h2><button class="icon" data-close aria-label="关闭">✕</button></div><div class="dbody">${content}</div>`;
+ $('dialog').className=wide?'wide':'';
+ if(!$('dialog').open)$('dialog').showModal();
+ $('dialog').scrollTop=0;
+}
+function showRefs(names){
+ const ids=names==='all'?Object.keys(refs):names.split(' ');
+ pop('证据索引'+(names==='all'?' · '+ids.length+' 条':''),`<p class="dim">${sourceTitle}</p>${ids.map(id=>{
+ const [name,url,ex]=refs[id];return `<div class="ref" id="ref-${id}"><span class="src">${id}</span><div>${url.startsWith('https://')?`<a target="_blank" rel="noopener noreferrer" href="${esc(url)}">${name} ↗</a>`:`<strong>${name}</strong><span class="mono">${esc(url)}</span>`}<p>${ex}</p></div></div>`
+ }).join('')}<div class="pills inset">${names!=='all'?bind('全部来源','sources','all'):''}${bind('导出来源清单','export','refs')}</div>`);
+}
+function download(name,body,type='text/plain;charset=utf-8'){
+ const u=URL.createObjectURL(new Blob([body],{type}));const a=document.createElement('a');a.download=name;a.href=u;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),3000);
+}
+
+const sourceTitle='2026 年 12 月 28 日核对。A6 和 V5 为登录后界面观察，OpenMA 固定 c917eae。文档没有提及的功能均待验证。';
+const pages={home:'研究概览',live:'控制台实测',matrix:'竞品对照',lab:'开源实验',demo:'场景推演',decide:'讨论清单'};
+let targetLab=0;
+function home(){
+ const feat=(num,tag,type,t,p,action)=>`<article class="card lens"><div class="between">${label(tag,type)}<span class="num">${num}</span></div><h3>${t}</h3><p>${p}</p>${action}</article>`;
+ const compare=(k,title,steps)=>bind(`<strong>${title}</strong><span class="steps">${steps.map(([txt,style])=>`<span class="${style}">${txt}</span>`).join('<i>→</i>')}</span>`,'compare',k,'pathrow');
+ return `<section class="hero"><div><div class="kicker">MANAGED AGENTS　/　运行环境研究</div>
+ <h1>显示“可用”，包就装好了吗？</h1>
+ <p><strong>仅凭“可用”还无法确认安装结果。</strong> 百炼的一份配置声明了公共 PyPI 未发布的版本，页面仍显示可用。未启动会话验证导入。方舟仅核对了创建表单与预置环境。</p>
+ <div class="pills">${bind('看百炼实测　→','platform',0,'btn')}${bind('看方舟预构建　→','platform',1,'link')}</div></div>
+ <div class="tracebox"><div class="between"><h3>环境准备发生在哪一步？</h3><small>点击一行查看对照</small></div>
+ ${compare('a','阿里云百炼',[['保存配置','pop'],['准备中','hold'],['显示可用','pass']])}
+ ${compare('v','火山方舟',[['手动构建',''],['受理 202','pop'],['查历史','hold']])}
+ ${compare('k','Kimi',[['替换配置','pop'],['构建新版','hold'],['就绪生效','pass']])}
+ ${compare('o','OpenMA',[['配置入库','pop'],['准备沙箱',''],['安装依赖','hold']])}
+ ${compare('q','七牛云',[['声明依赖',''],['构建校验','hold'],['成功或报错','pop']])}
+ <small>顺序示意，不比较耗时。方舟一行指手动构建 API。</small></div></section>
+ ${section('看懂三个不同的结果','<span class="dim">2 家控制台　·　6 个同类产品　·　7 项机制参考</span>')}
+ <div class="grid">
+ ${feat('01','提交与验证','info','配置保存了，依赖呢？','OpenMA 本地接口接受 six==9999.0.0。将同一配置交给安装器，离线包源找不到这一版。修正后实际导入成功。',bind('对照保存和导入 →','example',0,'link'))}
+ ${feat('02','等待与停止','wait','用户不等了，任务停了吗？','用同一份 E2B 模板对比两种调用方式。能确认的是 SDK 停止等待，服务器是否停止需要另外验证。',bind('看 SDK 调用顺序 →','example',1,'link'))}
+ ${feat('03','版本选择','ok','V2 失败，V1 能继续用吗？','Kimi 的文档明确区分最新配置与可用版本。可以同时告诉用户，哪次改动失败、下一次会话会用哪一版。',bind('推演新旧会话 →','scene',2,'link'))}
+ </div>
+ ${section('用一个失败案例比较三种方案',next('去推演','demo'))}
+ <div class="note">先用同步等待体验安装失败，再试后台记录和使用时安装。以用户能否定位错误、离页后找回结果、继续使用上一版为判断标准。${links('A6 P1 V5 O2 K1 E1')}</div>
+ <div class="pills inset">${next('横向比较九个问题','matrix','btn slim')}${next('打开讨论清单','decide','btn slim')}${bind('证据范围与限制','bounds',1,'btn slim')}</div>`
+}
+const bounds=`<div class="stack"><p>${cloudBoundary}</p>
+ <div><h3>界面观察</h3><p>百炼使用一份测试配置，分别观察保存、离页重进、刷新、版本冲突、格式错误和归档。方舟核实自定义创建页、预置环境详情和预构建空表，未确认开通额外服务。未抓取接口或登录凭据。</p></div>
+ <div><h3>本地实验</h3><p>OpenMA 的配置存取和容器内安装分开验证，未执行完整模型会话。E2B 仅验证客户端在模拟端点下的行为。不能对不同产品做耗时排名。</p></div>
+ <div><h3>公开资料</h3><p>七牛、Claude、Kimi 采用公开文档。百炼 Harness Sandbox、AgentKit 等只对照具体机制，不能推断同品牌其他产品的行为。场景推演是设计假设，不等于厂商已经实现。</p></div></div>`;
+const publicTests=[
+ {name:'OpenMA',scope:'本地服务 + 隔离容器',question:'保存一份无法安装的配置，能走到哪一步？',desc:'在本机运行开源 Node 服务，测试实际的配置写入和读取。然后单独调用项目的安装函数，在断网容器中执行安装与导入。',refs:'O1 O2 O3 O4 O5 O6 P1',rows:[
+ ['输入边界','空白名称与受限网络未放行包管理器分两次请求，都在保存阶段被拒。','400 × 2','bad'],
+ ['保存缺失版本','写入 six==9999.0.0，创建返回 201，再读返回 200。另在本地控制台编辑页保存同样声明，刷新后仍能读回。','已保存','info'],
+ ['运行安装器','离线包目录只提供 six 1.17.0 和指定的安装工具。运行安装函数，收到找不到所需版本的错误。','安装失败','bad'],
+ ['修正版本','改为 six==1.17.0，更新返回 200。再次调用安装器，然后在容器内用 Python 导入 six 并读取其版本。','1.17.0','ok'],
+ ['重新准备','同一容器命中标记，未再执行安装。全新容器不挂载原工作区或快照，再次走完整安装流程。','warm / fresh','info']
+ ],trace:'保存配置    201 → GET 200\n安装测试    9999.0.0 → 解析失败\n更正配置    200 → fresh\n实测导入    import six → 1.17.0\n原容器      warm\n新容器      fresh',method:'固定 OpenMA c917eae，Node 24.24.0、SQLite、Docker、Python 3.12、uv 0.9.26。将 API 返回的声明传给 installEnvironmentPackages，用 docker exec 作为命令接口。此处没有云端快照，未做真实模型会话。另跑环境包和缓存相关 17 项项目测试。',take:'保存时进行的是配置检查。要验证运行条件，需要再看安装结果和实际导入，三步可以分别失败。'},
+ {name:'E2B',scope:'真实 SDK + 模拟端点',question:'先拿 ID 还是等到就绪，可以由调用方选择吗？',desc:'同一份模板声明，使用官方 JavaScript SDK。只对接本机 HTTP 服务，脚本按顺序返回状态并提供两条测试日志。',refs:'E1 E2 E3 E4',rows:[
+ ['等待就绪','Template.build 收到 building 和 ready 后继续读完尾部日志，最后返回。','等待完成','ok'],
+ ['先获得 ID','buildInBackground 返回前未查状态，随后由调用者显式查询 building 和 ready。','先拿 ID','info'],
+ ['读取日志','测试中，状态查询的日志偏移依次是 0、1、2，最后一次为空。日志回调收到两条来自替身的条目。','2 条回调','info'],
+ ['注入失败','SDK 读到本地错误原因后抛出 BuildError。该结果仅说明 SDK 如何传递错误。','BuildError','bad'],
+ ['中断等待','第一条进度后触发 AbortSignal，得到 AbortError。本地端点没有收到停止构建的请求。','远端待核实','wait']
+ ],trace:'build()\n请求 → 启动 → 轮询 → 读完日志 → 返回\n\nbuildInBackground()\n请求 → 启动 → 返回 ID\n调用方 → getBuildStatus()',method:'e2b@2.68.0。固定 apiUrl 为本机模拟端点。实验未构建真实镜像、未连接 E2B 云端。这里的状态顺序是输入，SDK 调用顺序与报错是观察结果。',take:'等待策略与后台执行可以分开。对使用者而言，“停止等待”与“构建已取消”需要完全不同的证据。'}
+];
+function labPage(){
+ const t=publicTests[targetLab];
+ return `${pageIntro('03　/　开源实验','把界面提示拆成可以验证的动作','两组实验各自验证不同边界，均未发起真实模型调用。',bind('实验说明','bounds',1,'btn'))}
+ <div class="rails" style="grid-template-columns:repeat(2,minmax(0,1fr))">${publicTests.map((x,i)=>bind(`<span class="letter">0${i+1}</span><strong>${x.name}</strong><small>${x.scope}</small>`,'example',i,'rail'+(targetLab===i?' on':''),'aria-pressed="'+(targetLab===i)+'"')).join('')}</div>
+ <div class="proof"><article class="card"><h2>${t.question}</h2><p class="dim inset">${t.desc}</p>
+ ${t.rows.map(([h,p,b,c],i)=>`<div class="record"><span class="num">0${i+1}</span><div><strong>${h}</strong><p>${p}</p></div>${label(b,c)}</div>`).join('')}</article>
+ <div class="stack"><article class="card"><h3>观察顺序</h3><pre class="inset">${t.trace}</pre><p class="small inset">${t.method}</p>${links(t.refs)}</article>
+ <div class="note">${t.take}</div></div></div>`;
+}
+
+
+let target=0, stage=0;
+function live(){
+ const item=cloudItems[target], [name,s,c,summary,desc,k,v,insight]=item.steps[stage];
+ const end=stage===item.steps.length-1;
+ return `${pageIntro('实测　/　2026.12.28','提交后，用户看到了什么？','按实际操作顺序整理。前后两次看到的状态不代表精确耗时。下方是交互复盘，未嵌入账号页面。',bind('下载观察记录 ↓','observed',1,'btn'))}
+ <div class="liveGrid"><div class="liveLeft card">
+ <div class="cloudtabs">${cloudItems.map((p,i)=>bind(`<strong>${p.name}</strong><small>${p.kind}</small>`,'platform',i,'platform'+(i===target?' selected':''),'aria-pressed="'+(i===target)+'"')).join('')}</div>
+ <div class="timeline">${item.steps.map(([a,b,f],i)=>bind(`<span class="orb">${i+1}</span><span class="titleline">${a}</span>${label(b,f)}`,'phase',i,'phase'+(stage===i?' selected':''),'aria-pressed="'+(stage===i)+'"')).join('')}</div>
+ </div>
+ <article class="liveRight card" aria-live="polite">
+ <div class="between"><span class="kicker">${item.name}　/　${item.sub}</span>${label('控制台观察','ok')}</div>
+ <h2>${item.headline}</h2><p class="small">${item.entry}</p>
+ <div class="livePanel"><div class="between"><h3>${summary}</h3>${label(s,c)}</div>
+ <div class="field"><span class="small">${k}</span><div class="mono">${v}</div></div><p>${desc}</p></div>
+ <p class="insight"><strong>如何解读</strong>　${insight}</p>
+ <div class="stepctrl"><div class="pills">${bind('← 上一步','phase',Math.max(0,stage-1),'btn slim',stage===0?'disabled':'')}<span class="small mono">${stage+1} / ${item.steps.length}</span></div>${end?bind('看'+cloudItems[1-target].name+' →','platform',1-target,'btn primary'):bind('下一步 →','phase',stage+1,'btn primary')}</div>
+ </article></div>
+ <div class="note inset"><strong>观察范围</strong>　${cloudBoundary}${links(item.ref)}</div>
+ ${section('同样叫“状态”，可能回答了不同的问题',next('按问题比较','matrix'))}
+ <div class="grid"><article class="card tall"><h3>环境是否还在使用？</h3><p>百炼的状态筛选列出全部、活跃、已归档。列表行本身还会显示准备中或可用。归档与预热是两个问题。</p></article><article class="card tall"><h3>本次构建是否完成？</h3><p>方舟在预置环境详情里单列预构建记录。时间、结果和过期是每次构建的信息，环境“活跃”不能代替这些字段。</p></article><article class="card tall"><h3>我的依赖真的能运行吗？</h3><p>仅凭“可用”或包名回显还不够。下一步应在同一配置启动的新会话中运行导入命令，核实真实版本和失败提示。</p></article></div>`;
+}
+function handleCloud(d){
+ if(d.observed){
+  const rows=[['产品','操作','输入或入口','观察','未验证与边界'],...cloudNotes];
+  download('环境构建-控制台观察.csv','\uFEFF'+rows.map(row=>row.map(s=>'"'+s.replaceAll('"','""')+'"').join(',')).join('\r\n'),'text/csv;charset=utf-8');return true
+ }
+ if(d.platform!==undefined||d.phase!==undefined){
+  if(d.platform!==undefined){target=+d.platform;stage=0}
+  if(d.phase!==undefined)stage=+d.phase;
+  go('live');writeLiveAnchor();
+  return true
+ }
+ return false
+}
+
+
+const getP=k=>products.find(z=>z.id===k);
+function cell(s){return s.startsWith('?')?'<span class="hint">待测</span>'+s.slice(1):s}
+function table(prod,idx=-1){
+ return `<div class="tbl compare" tabindex="0" aria-label="产品对照，可左右滚动"><table style="min-width:${Math.max(560,prod.length*194+124)}px"><thead><tr><th scope="col">问题</th>${prod.map(p=>`<th scope="col"><span class="row"><i class="dot" style="color:${p.color}"></i>${p.name}</span><span class="small">${p.tag}</span></th>`).join('')}</tr></thead><tbody>${criteria.map((c,i)=>idx>=0&&i!==idx?'':`<tr><th scope="row">${c}</th>${prod.map(p=>`<td>${cell(p.rows[i])}</td>`).join('')}</tr>`).join('')}<tr><th scope="row">来源</th>${prod.map(p=>`<td>${bind(p.id==='o'?'本地实测与源码 ↗':p.id==='q'?'官方资料 ↗':['v','a'].includes(p.id)?'界面观察与文档 ↗':'官方文档 ↗','sources',p.source,'link')}</td>`).join('')}</tr></tbody></table></div>`;
+}
+function matrix(){
+ const prod=expanded?products:[products[0],getP(choice)];
+ const profile=p=>`<div class="card profile"><div class="between"><h3>${p.full}</h3>${label(p.id==='q'?'官方文档':p.id==='o'?'本地 + 源码':['v','a'].includes(p.id)?'控制台 + 文档':'官方文档',p.id==='q'?'info':p.id==='o'?'ok':'violet')}</div><p>${p.what}</p><p class="small">${p.how}</p><div class="question"><strong>待验证</strong>　${p.ask}</div>${links(p.source)}</div>`;
+ return `${pageIntro('02　/　产品与机制','把九个问题放在一起比较','先选一个与七牛对照的竞品，或展开全表左右滚动查看。未核实的能力不能据此判定为缺失。',next('看开源实验','lab','btn'))}
+ <div class="choose"><div class="pills">${products.slice(1).map(x=>chip(x.name,'compare',x.id,!expanded&&x.id===choice)).join('')}${chip('全部对照','compare','all',expanded)}</div>
+ <select class="switch" aria-label="对照维度" id="dim"><option value="-1">全部 9 个问题</option>${criteria.map((c,i)=>`<option value="${i}" ${focusRow===i?'selected':''}>${c}</option>`).join('')}</select></div>
+ <div id="matrixTable">${table(prod,focusRow)}</div>
+ <div class="profiles">${prod.map(profile).join('')}</div>
+ ${section('另外七项机制参考','<span class="small">只比较相应能力，避免把镜像工具当作托管会话平台</span>')}
+ <div class="tbl" tabindex="0"><table style="min-width:730px"><thead><tr><th style="width:20%">产品</th><th style="width:43%">机制与入口</th><th>可借鉴之处与边界</th></tr></thead><tbody>${neighbors.map(([n,t,w,a,r])=>`<tr><th scope="row">${n}${links(r)}</th><td><strong>${t}</strong><p>${w}</p></td><td>${a}</td></tr>`).join('')}</tbody></table></div>
+ ${section('本次能确认到哪一步')}
+ <div class="note">${cloudBoundary} ${next('查看实测','live')}${links('V1 V2 V3 V4 V5 A1 A2 A3 A4 A6 K1 K2')}</div>`;
+}
+
+
+function demoPage(){
+ const s=scenes[sc],items=s.steps[mode], md=modes[mode];
+ const done=step>=items.length;
+ const [tone,state,title,detail,action,why,trace,active]=done?['info','小结',s.name+' · '+md[1],s.why,'换一种方案',md[3]]:items[step];
+ const prev=`<button class="btn slim" data-prev ${step===0?'disabled':''}>上一步</button>`;
+ return `${pageIntro('04　/　交互演示','换一种处理方式，再走一遍','选场景和方案，按橙框按钮推进。可用左右方向键切换。全部为离线演示，状态与记录仅作示意。',next('讨论取舍','decide','btn'))}
+ <div class="pills">${scenes.map((x,i)=>chip(x.name,'scene',i,sc===i)).join('')}</div>
+ <div class="rails">${modes.map(([id,t,h],i)=>bind(`<span class="letter">${id}</span><strong>${t}</strong><small>${h}</small>`,'mode',i,'rail'+(mode===i?' on':''),'aria-pressed="'+(mode===i)+'"')).join('')}</div>
+ <div class="demo">
+ <section class="mock">
+ <div class="mocktop"><span class="row"><span class="bulbs"><i></i><i></i><i></i></span>运行环境　/　数据分析</span>${label('设计推演 · 非产品界面',mode===0?'gray':'violet')}</div>
+ <div class="mockbody"><div class="sheet">
+ <div class="between sheethead"><h3>${done?'本轮讨论点':'数据分析环境'}</h3><span class="small">${activeInfo()}</span></div>
+ <div class="sheetbody" aria-live="polite">
+ <div class="between">${label('<i class="dot"></i>'+state,tone)}${active?label('生效中 · '+active,'ok'):''}</div>
+ <h2>${title}</h2><p>${detail}</p>
+ ${trace?`<div class="field mono ${tone==='bad'?'bad':''}">${trace}</div>`:''}
+ ${done?`<div class="pills inset">${modes.map((x,i)=>i===mode?'':bind(x[0]+'　'+x[1],'mode',i,'btn slim')).join('')}</div>`:''}</div>
+ <div class="sheetfoot between"><div class="pills"><button class="link" data-reset>重新演示</button>${detailActions(done)}</div>${done?next('带入讨论','decide','btn primary'):bind(action+'　→','advance',1,'btn primary halo')}</div>
+ </div></div></section>
+ <aside class="card coach"><div class="between">${label(md[2],mode===0?'gray':'info')}<span class="num">${done?'本轮结束':'STEP 0'+(step+1)+' / 0'+items.length}</span></div>
+ <div class="segs">${items.map((_,i)=>bind('','step',i,i<=step?'on':'','title="第 '+(i+1)+' 步" aria-label="第 '+(i+1)+' 步"')).join('')}</div>
+ <h2>${s.why}</h2><div class="story"><h4>${done?'证据范围':'这一步看什么'}</h4><p style="margin-top:7px">${why}</p></div>
+ <div><span class="small">相关依据　·　不代表原型已实现</span>${links(s.ref)}</div>
+ <div class="stepctrl">${prev}${bind('从头开始','reset',1,'link')}${bind(done?'下一场景 →':'下一步 →',done?'scene':'advance',done?(sc+1)%scenes.length:1,'btn slim')}</div></aside></div>
+ <div class="note inset"><strong>${md[0]} · ${md[1]}</strong>　${md[3]}${sc===2?'　V1 / V2 仅代表当前与候选模板。':''}</div>`;
+}
+const agenda=[
+ ['先验证哪一条路线？',['只补同步反馈','试验按需后台构建','验证按需安装','统一任务实验','先看数据再选']],
+ ['更新中创建新会话怎么办？',['默认使用 V1，明确展示','确认后使用 V1','等待 V2 或主动选 V1']],
+ ['一期是否提供取消？',['只允许停止等待','验证可停止后再开放取消','暂缓取消']]
+];
+const cloudPlan=[
+ ['空依赖、冷构建和复用','每个平台分别做空配置、six==1.17.0 首次提交与重复提交。记录请求返回、出现可查询记录、就绪和首次成功导入四个时点。不要把命中缓存算进冷构建耗时。'],
+ ['错误与修正','比较两个冲突版本和包源不存在的版本，记录前端拦截、状态码、失败原因、脱敏日志、保留输入和重试入口。修正后实际执行 import six。'],
+ ['离页与恢复','分别在收到响应前、受理后离开，再从列表与详情查原记录。记录是否能补看日志、再提交是否重复创建。自然超时单列，避免用断网冒充构建失败。'],
+ ['更新与取消','保持 S1 可用，提交失败的 V2，记录期间及失败后的 S2 选择。再成功更新，实际核对新旧会话的包版本。如有取消，验证取消后能否继续使用 V1。'],
+ ['账户与清理','仅在获授权的测试工作区执行，先确认地域、配额和费用。标记测试资产，脱敏后留记录，按依赖顺序释放实例及测试资源并核实结果。']
+];
+function choicesTable(){
+ return `<div class="tbl decision" tabindex="0"><table><thead><tr><th>路线</th><th>投入与体验</th><th>适用条件</th><th>做法与兼容性</th><th>主要风险</th></tr></thead><tbody>${options.map(([id,t,c,u,m,r,w])=>`<tr class="${id==='B'?'hl':''}"><th scope="row">${id}　${t}${id==='B'?'<br>'+label('候选试验','info'):''}</th><td><strong>${c}</strong><br>${u}</td><td>${w}</td><td>${m}</td><td>${r}</td></tr>`).join('')}</tbody></table></div>`;
+}
+function decidePage(){
+ return `${pageIntro('05　/　待讨论','先决定要保证什么，再定等待方式','以已有同步产品为例，先判断反馈改进是否够用，再比较其他路线。下列成本为相对判断，未做排期或线上成本测算。',bind('导出讨论纪要','export','meeting','btn primary'))}
+ <div class="note"><strong>不变的约定</strong>　已有接口若承诺成功即可使用，升级时应保持该约定。不要让旧模板因一次新构建进入不可用状态。已有会话的模板绑定不可被意外改写。${links('Q0 K1 E3')}</div>
+ ${section('四种路线的取舍',next('重走交互','demo'))}${choicesTable()}
+ <p class="small" style="margin-top:10px">A、B、C 都是设计示意。D 对长构建的交互与 B 接近，但无包也需查任务，未单独复绘。</p>
+ <div class="review"><div class="stack">
+ <section class="card copy"><div class="between"><h2>提案草稿</h2>${bind('复制 Markdown','copy',1,'btn slim')}</div><p>${proposal}</p><hr>
+ <h3>什么证据会改变建议？</h3><p class="dim">按无包、复用、冷构建分别观察请求及就绪耗时 P50 / P95、首次导入成功率和用户实际等待时间。核对浏览器、代理、服务与供应商的超时预算，记录断连、重复意图与求助原因。</p>
+ <p class="dim">若冷构建普遍很快且主要问题是错误难懂，先做 A 并观察修正成功率。若常常超过链路预算或用户明确需要离页，验证 B。线上比例和阈值尚未采集，不设虚构分数。</p></section>
+ <details class="card compact" open><summary>如何决定是否启动 B 的试验</summary>
+ <p class="small">没有生产基线。建议先观察两个完整工作周，覆盖不同地域和入口。样本不足时补测，观察期与可接受门槛由组会确认。</p>
+ <ul class="smalllist">
+ <li>冷构建指必须创建新模板。按创建和更新分别计数，冷构建意图数除以通过校验的有效意图数。无包、已有模板单列。</li>
+ <li>分别记录请求返回、模板就绪与首次成功导入时间。按入口对比 P95 与最短有效等待预算。失败和仍未确定的尝试单列，避免只看成功样本。</li>
+ <li>504 按 HTTP 请求计，区分代理与服务端。结果未知按受理意图计，在约定核对窗口后仍无权威结果才计入。两者允许重叠。</li>
+ <li>只有稳定的匿名操作标识能归并同一意图。缺少标识时单列疑似重复，不能只看相同包名。离页只计明确离开事件，断网、切换标签和退出原因未知单列。</li>
+ <li>如果同一类冷构建多次超过等待预算，或可核实的结果未知比例高于组会门槛，再试验 B。比较找回成功率、重复环境数与修复后导入成功率，兼看快路径和旧会话回归。</li>
+ </ul></details>
+ <details class="card compact" open><summary>候选 B 需要承担的技术责任</summary><ul class="smalllist">
+ <li>保留当前公共接口。新增 控制台 能力须显式选择并维护单独协议。任务和当前生效模板分开记录。</li>
+ <li>先保存请求标识、所属用户、配置快照与操作，再确认受理。等待一小段时间再显示后台状态也要先持久化，不能在原请求超时后临时接管。</li>
+ <li>任务按所有者和意图区分。同键同参数查原记录，换参数拒绝。不同意图可各有环境，能否共享在建模板另评估。</li>
+ <li>同一环境已有在途变更时，重发相同请求返回原任务。另一份修改先提示已有任务，待完成后重新确认。控制台 和公共 API 必须共用版本冲突检查，不能让旧任务覆盖后来成功的写入。</li>
+ <li>后台领取要带租约与版本校验。供应商已接收但 ID 未写回时保留待核实状态，先核查，禁止盲目再建。重启后继续查询。</li>
+ <li>只有有效候选可以切换。取消先于发布则阻止切换，发布先行要告知已完成。保留旧会话引用，清理失败另行重试。</li>
+ <li>按用户隔离日志，先展示阶段、可核实原因与重试建议。设保留期和并发配额。暂缓原始日志透传、伪百分比和无停止保障的取消按钮。</li></ul>
+ ${bind('去体验方案 B →','scene',1,'link')}</details></div>
+ <div class="stack"><section class="card"><h2>现场记录</h2><p class="small" style="margin:6px 0 16px">意见只在本页临时保留，不上传服务器。刷新前请导出，请勿填写秘密或账号信息。</p>
+ ${agenda.map(([q,items],i)=>`<fieldset><legend>${i+1}. ${q}</legend><select data-answer="${i}" aria-label="${q}"><option value="">待讨论</option>${items.map(t=>`<option ${answers[i]===t?'selected':''}>${t}</option>`).join('')}</select></fieldset>`).join('')}
+ <fieldset><legend>4. 什么条件下启动 B 的试验？</legend><input type="text" autocomplete="off" aria-label="试验门槛与观察周期" data-answer="4" placeholder="可填观察周期、等待预算、可接受的未知比例" value="${esc(answers[4])}"></fieldset><textarea data-answer="3" aria-label="补充意见与负责人" placeholder="记录待核实项、负责人或反对意见">${esc(answers[3])}</textarea><div class="pills inset">${bind('下载纪要 .md','export','meeting','btn primary')}${bind('下载云端实测表','export','plan','btn')}</div>
+ </section><section class="card"><h3>建议验收项</h3><p class="small">勾选要写入纪要的范围，不表示已通过验收。</p>
+ <div class="tasks">${checkItems.map((v,i)=>`<label><input type="checkbox" data-pick="${i}" ${checked.has(i)?'checked':''}><span>${v}</span></label>`).join('')}</div></section></div></div>
+ ${section('云端待补实验',bind('下载 CSV 模板','export','plan','link'))}
+ <div class="tbl" tabindex="0"><table><thead><tr><th style="width:23%">测试组</th><th>记录什么</th></tr></thead><tbody>${cloudPlan.map(([a,b])=>`<tr><th scope="row">${a}</th><td>${b}</td></tr>`).join('')}</tbody></table></div>
+ <p class="dim inset">重点入口　<a href="https://ark.volcengine.com/region:cn-beijing/managed-agents/environments?projectName=default" target="_blank" rel="noopener noreferrer">方舟环境 ↗</a>　<a href="https://bailian.console.aliyun.com/cn-beijing/managed-agent/quick-start/wizard" target="_blank" rel="noopener noreferrer">百炼快速开始 ↗</a>　<a href="https://platform.kimi.com/docs/hosted-agents/console" target="_blank" rel="noopener noreferrer">Kimi 控制台说明 ↗</a></p>`;
+}
+
+function activeInfo(){
+ if(sc!==0)return scenes[sc].desc;
+ if(step<3)return 'pip · six==9999.0.0';
+ return 'pip · six==1.17.0';
+}
+function detailActions(done){
+ if(done)return '';
+ 
+ 
+ if(sc===0&&mode===1&&step===3)return bind('试试原样重交','unchanged',1,'link');
+ if(sc===4&&mode===1&&step===1)return bind('模拟取消先提交','cancelwins',1,'link');
+ return '';
+}
+function resolveFork(cancelWins){
+ pop(cancelWins?'如果取消先被确认':'如果没有改版本就重交',cancelWins?
+ `${label('候选规则 · 尚未实施','violet')}<h2 class="inset">V1 保持可用，V2 不再发布</h2><p class="inset">只有服务器确认未发布并已停止后，才标为已取消。云端停止结果未知时，记录保持“取消申请中”，阻止迟到的 V2 切换，并继续核查清理。</p><div class="note inset">对照主流程，若版本切换先提交，取消不能撤销已生效结果。未具备停止和核查能力时，只提供停止等待。</div>`:
+ `${label('候选规则 · 尚未实施','violet')}<h2 class="inset">先找回原尝试，避免误建第二个环境</h2><p class="inset">同一请求标识携带原配置，返回 #02 的失败记录。若用户确认要在包源恢复后再试，应新建一次尝试并关联原记录。仅因网络重传不应产生新任务。</p><div class="note inset">点击关闭可回到已修正的 six 依赖配置，按主流程提交新版本。</div>`);
+}
+
+
+function brief(){
+ const notes=answers.map(s=>String(s).replaceAll('<','&lt;').replaceAll('>','&gt;'));
+ return ['# 运行环境构建 · 讨论记录','2026-12-28 · 独立研究，非官方结论','## 实测边界',cloudBoundary,'## 讨论建议',proposal,'## 现场选择',...agenda.map(([q],i)=>'- '+q+'　'+(notes[i]||'待讨论')),'## 观察周期与试验门槛',notes[4]||'待讨论','## 纳入验收的范围',...checkItems.map((x,i)=>'- ['+(checked.has(i)?'x':' ')+'] '+x),'## 补充意见',notes[3]||'待填','## 对照资料',...['A1','V1','K1','O2','E1','Q0','C1'].map(k=>'- ['+refs[k][0]+']('+refs[k][1]+')')].join('\n\n')
+}
+const sourcesText=()=>Object.entries(refs).map(([k,[a,b,c]])=>`## ${k}　${a}\n\n${b}\n\n${c}`).join('\n\n');
+function printReady(){
+ $('print').innerHTML=`<div class="kicker">MANAGED AGENTS　/　2026.12.28</div><h1>运行环境，什么时候能用？</h1><p>${cloudBoundary}</p><h2>两家控制台观察</h2><table><thead><tr><th>产品</th><th>操作</th><th>输入或入口</th><th>界面结果</th><th>验证边界</th></tr></thead><tbody>${cloudNotes.map(row=>`<tr>${row.map(x=>`<td>${x}</td>`).join('')}</tr>`).join('')}</tbody></table><h2>讨论建议</h2><p>${proposal}</p>
+ <section><h2>开源实验</h2>${publicTests.map(t=>`<h3>${t.name}　/　${t.scope}</h3><p>${t.method}</p>${t.rows.map(([h,p])=>`<p><b>${h}</b>　${p}</p>`).join('')}`).join('')}</section>
+ ${[products.slice(0,3),products.slice(3)].map(group=>`<section><h2>同类产品对照</h2><p>百炼和方舟结合控制台与文档。OpenMA 以本地实验和源码为准，其余取自公开资料。</p><table><thead><tr><th style="width:13%">问题</th>${group.map(p=>`<th style="width:29%">${p.full}</th>`).join('')}</tr></thead><tbody>${criteria.map((c,j)=>`<tr><th>${c}</th>${group.map(p=>`<td>${cell(p.rows[j])}</td>`).join('')}</tr>`).join('')}</tbody></table></section>`).join('')}
+ <section><h2>选择与保留意见</h2>${agenda.map(([q],i)=>`<p>${q}　${esc(answers[i]||'待讨论')}</p>`).join('')}<p>试验门槛　${esc(answers[4]||'待讨论')}</p><p>${esc(answers[3])}</p><h2>验收范围</h2>${checkItems.map((t,i)=>`<p>${checked.has(i)?'☑':'□'}　${t}</p>`).join('')}${options.map(([id,t,c,u,m,r])=>`<h3>${id}　${t}　·　投入${c}</h3><p>${u}。${m} ${r}</p>`).join('')}</section>
+ <section><h2>来源与边界</h2>${Object.entries(refs).map(([id,[a,b]])=>`<p class="printref"><strong>${id}　${a}</strong>　${esc(b)}</p>`).join('')}</section>`;
+}
+
+function render(scroll=false){
+ $('nav').innerHTML=Object.entries(pages).map(([key,t])=>bind(t,'view',key,'',key===view?'aria-current="page"':'')).join('');
+ $('main').innerHTML=({home,live,matrix,lab:labPage,demo:demoPage,decide:decidePage})[view]();
+ document.title=pages[view]+' · 运行环境构建调研';
+ document.body.dataset.view=view; if(scroll){window.scrollTo(0,0);$('main').focus({preventScroll:true})}
+}
+function go(v){const diff=v!==view;view=v;if(diff&&location.hash!=='#'+v){try{history.pushState(null,'','#'+v)}catch{}}render(diff)}
+function writeLiveAnchor(){
+ const key='#live/'+cloudItems[target].id+'/'+(stage+1);
+ if(location.hash!==key){try{history.replaceState(null,'',key)}catch{}}
+}
+function openPath(){
+ const livePath=location.hash.match(/^#live\/(ali|ark)\/([1-7])$/);
+ if(livePath){view='live';target=livePath[1]==='ark'?1:0;stage=Math.min(Number(livePath[2])-1,cloudItems[target].steps.length-1);render(true);return}
+ if(location.hash==='#main'){$('main').focus();return}view=Object.hasOwn(pages,location.hash.slice(1))?location.hash.slice(1):'home';render(true)}
+function run(button){
+ const d=button.dataset;if(handleCloud(d))return;if(d.example!==undefined){targetLab=+d.example;go("lab");return}
+ if('close'in d){$('dialog').close();return}
+ if(d.view){go(d.view);if(d.view==='live')writeLiveAnchor();window.scrollTo(0,0);return}
+
+ if(d.unchanged||d.cancelwins){resolveFork(!!d.cancelwins);return}
+ if(d.sources){showRefs(d.sources);return}
+ if(d.bounds){pop('实验方法与边界',bounds);return}
+
+
+ if(d.compare){if(view!=='matrix')focusRow=-1;expanded=d.compare==='all';if(!expanded)choice=d.compare==='q'?'v':d.compare;go('matrix');return}
+
+
+
+ if(d.scene){if(view!=='demo')mode=0;sc=+d.scene;step=0;go('demo');return}
+ if(d.mode||d.step||d.advance||'reset'in d||'prev'in d){
+   if(d.mode){mode=+d.mode;step=0}else if(d.step)step=+d.step;else if(d.advance)step=Math.min(step+1,scenes[sc].steps[mode].length);else if('reset'in d)step=0;else step=Math.max(0,step-1);
+   render();return
+ }
+ if('print'in d){printReady();window.print();return}
+ if(d.export){
+
+  if(d.export==='meeting')download('环境构建-组会记录.md',brief());
+  if(d.export==='refs')download('环境构建-来源.md',sourcesText());
+  if(d.export==='plan')download('环境构建-实测记录.csv','\uFEFF'+csv,'text/csv;charset=utf-8');
+  return
+ }
+ if(d.copy){const s='# 运行环境构建体验改进建议\n\n'+proposal;(async()=>{try{await navigator.clipboard.writeText(s);toast('已复制提案草稿')}catch{pop('复制提案',`<textarea aria-label="手动复制" style="height:250px">${esc(s)}</textarea>`);$('modal').querySelector('textarea').select()}})()}
+}
+document.addEventListener('click',event=>{
+ const button=event.target.closest('button');if(!button)return;
+ const action=Object.keys(button.dataset)[0], value=button.dataset[action], old=view;
+ run(button);
+ if(view===old&&!button.isConnected&&!$('dialog').open){
+  const b=Array.from($('main').querySelectorAll('button')).find(x=>x.dataset[action]===value&&!x.disabled)||(view==='demo'?$('main').querySelector('.sheetfoot .primary'):null);
+  if(b&&event.detail===0)b.focus({preventScroll:true});
+ }
+});
+document.addEventListener('input',e=>{const d=e.target.dataset;if('answer'in d)answers[+d.answer]=e.target.value});
+document.addEventListener('change',e=>{
+ const d=e.target.dataset;
+ if(e.target.id==='dim'){focusRow=+e.target.value;render();$('dim').focus({preventScroll:true})}
+ if('answer'in d)answers[+d.answer]=e.target.value;
+ if('pick'in d){if(e.target.checked)checked.add(+d.pick);else checked.delete(+d.pick)}
+});
+document.addEventListener('keydown',e=>{
+ if(view!=='demo'||$('dialog').open||e.altKey||e.metaKey||e.ctrlKey)return;
+ if(e.key==='ArrowRight'||e.key==='ArrowLeft'){e.preventDefault();step=Math.min(scenes[sc].steps[mode].length,Math.max(0,step+(e.key==='ArrowRight'?1:-1)));render()}
+});
+window.addEventListener('popstate',openPath);window.addEventListener('beforeprint',printReady);window.addEventListener('afterprint',()=>$('print').replaceChildren());
+openPath();
+ })()</script>
+</body></html>
