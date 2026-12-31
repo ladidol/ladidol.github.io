@@ -4311,7 +4311,7 @@ function study() {
  ${journeys.map((j, i) => `<th scope="col">${bind(`<span>${j.name}</span><small>${intros[i]} · ${j.steps.length} 步 ↗</small>`, 'goto', j.steps[0].key, 'prod-name', 'aria-label="查看' + j.name + '完整流程"')}</th>`).join('')}</tr></thead><tbody>
  ${findings.map(([topic, cols], r) => `<tr><th scope="row"><small>0${r + 1}</small>${topic}</th>${cols.map(([id, headline, desc], i) => `<td>${bind(`<span class="compare-product">${journeys[i].name}</span><span class="compare-content"><strong>${headline}</strong><span>${desc}</span></span><span class="open-arrow" aria-hidden="true">↗</span>`, 'goto', journeys[i].key + '/' + id, 'answer', 'title="查看' + journeys[i].name + '第 ' + (walkIndex.get(journeys[i].key + '/' + id).i + 1) + ' 步原图"')}</td>`).join('')}</tr>`).join('')}
  </tbody></table></div>
- <div class="study-foot"><p>同样填写 <code>six==9999.0.0</code>，七牛模拟模板服务和方舟报告失败，${bind('百炼显示「可用」', 'goto', 'ali/detail', 'link')}，OpenMA 已保存。后两项未验证实际导入。</p>${bind('查看依据', 'evidence', 'all', 'link')}</div>
+ <div class="study-foot"><p>同样填写 <code>six==9999.0.0</code>，七牛模拟模板服务和方舟报告失败，${bind('百炼显示「可用」', 'goto', 'ali/detail', 'link')}，OpenMA 已保存。后两项未验证实际导入。</p><a class="link" style="white-space:nowrap" href="environment-gallery.html" download="环境构建调研与七牛Demo.html" title="下载离线单文件，含全部截图与 Demo，约 10.2 MB">下载 HTML ↓</a></div>
  <section class="decision"><div><h2>建议七牛采用独立的「预构建」页签</h2><p>保存配置后即可离页。新版本失败时，保留上一个可用版本，并让用户从失败记录直接修正依赖。</p></div>${bind('看方舟失败原图 ' + ico('next'), 'goto', 'ark/reason', 'btn slim')}</section></section>`;
 }
 
